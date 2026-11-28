@@ -1153,3 +1153,32 @@ export async function downloadAdminEventEngagementPdf(eventId, params = {}) {
 
 
 
+
+// ─── Public Contact Enquiry ───────────────────────────────────────────────────
+
+/**
+ * Submit a contact enquiry from the website contact form.
+ * Saves to DB and triggers an email notification to the studio inbox.
+ *
+ * @param {Object} formData
+ * @param {string} formData.full_name
+ * @param {string} formData.email
+ * @param {string} [formData.phone]
+ * @param {string} [formData.service_type]
+ * @param {string} [formData.event_date]  — ISO date string YYYY-MM-DD
+ * @param {string} [formData.location]
+ * @param {string} formData.message
+ * @returns {Promise<{ success: boolean, message: string, enquiry_id: number }>}
+ */
+export async function submitContactEnquiry(formData) {
+  const response = await fetch(`${API_BASE_URL}/public/contact-enquiry/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(formData),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data?.error || `Request failed (${response.status})`)
+  }
+  return data
+}

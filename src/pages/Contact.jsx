@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { submitContactEnquiry } from '../services/api.js'
 import './Contact.css'
 
 const INITIAL_FORM = {
@@ -14,20 +15,44 @@ const INITIAL_FORM = {
 function Contact() {
   const [formData, setFormData] = useState(INITIAL_FORM)
   const [submitted, setSubmitted] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
   const handleChange = (e) => {
     const { name, value } = e.target
     setFormData((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setSubmitted(true)
+    setLoading(true)
+    setErrorMsg('')
+
+    try {
+      await submitContactEnquiry({
+        full_name: formData.fullName,
+        email: formData.email,
+        phone: formData.phone,
+        service_type: formData.serviceType,
+        event_date: formData.eventDate || undefined,
+        location: formData.location,
+        message: formData.message,
+      })
+      setSubmitted(true)
+    } catch (err) {
+      setErrorMsg(
+        err?.message ||
+          'Something went wrong. Please try again or contact us directly by phone.'
+      )
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleReset = () => {
     setFormData(INITIAL_FORM)
     setSubmitted(false)
+    setErrorMsg('')
   }
 
   return (
@@ -65,7 +90,7 @@ function Contact() {
                 <div className="contact-info__item">
                   <span className="contact-info__label">Email</span>
                   <p>
-                    <a href="mailto:layamstudiokolenchery@gmail.com">layamstudiokolenchery@gmail.com</a>
+                    <a href="mailto:layamkolenchery@gmail.com">layamkolenchery@gmail.com</a>
                   </p>
                 </div>
 
@@ -121,7 +146,7 @@ function Contact() {
                 </button>
               </div>
             ) : (
-              <form className="contact-form" onSubmit={handleSubmit}>
+              <form className="contact-form" onSubmit={handleSubmit} noValidate>
                 <h2 className="contact-form__title">Get In Touch</h2>
                 <p className="contact-form__subtitle">
                   Please complete the fields below so we may connect with you.
@@ -138,6 +163,7 @@ function Contact() {
                       placeholder="e.g. Clara Laurent"
                       value={formData.fullName}
                       onChange={handleChange}
+                      disabled={loading}
                     />
                   </div>
 
@@ -151,6 +177,7 @@ function Contact() {
                       placeholder="clara@domain.com"
                       value={formData.email}
                       onChange={handleChange}
+                      disabled={loading}
                     />
                   </div>
                 </div>
@@ -165,6 +192,7 @@ function Contact() {
                       placeholder="+91 9744860510"
                       value={formData.phone}
                       onChange={handleChange}
+                      disabled={loading}
                     />
                   </div>
 
@@ -175,6 +203,7 @@ function Contact() {
                       name="serviceType"
                       value={formData.serviceType}
                       onChange={handleChange}
+                      disabled={loading}
                     >
                       <option value="Wedding Shoots">Wedding Shoots</option>
                       <option value="Engagement Shoots">Engagement Shoots</option>
@@ -194,6 +223,7 @@ function Contact() {
                       type="date"
                       value={formData.eventDate}
                       onChange={handleChange}
+                      disabled={loading}
                     />
                   </div>
 
@@ -206,11 +236,12 @@ function Contact() {
                       placeholder="e.g. Kochi, Kerala"
                       value={formData.location}
                       onChange={handleChange}
+                      disabled={loading}
                     />
                   </div>
                 </div>
 
-                <div className="contact-form__field">
+                <div className="contact-form__field contact-form__field--message">
                   <label htmlFor="message">Tell Us About Your Vision *</label>
                   <textarea
                     id="message"
@@ -220,14 +251,48 @@ function Contact() {
                     placeholder="Share your aesthetic preferences, schedule, estimated guest count, or creative goals..."
                     value={formData.message}
                     onChange={handleChange}
+                    disabled={loading}
                   />
                 </div>
 
-                <button type="submit" className="btn btn-primary contact-form__submit">
-                  Send Private Enquiry
+                {errorMsg && (
+                  <div className="contact-form__error" role="alert">
+                    <span>⚠ {errorMsg}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="btn btn-primary contact-form__submit"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <>
+                      <span className="contact-form__spinner" />
+                      Sending…
+                    </>
+                  ) : (
+                    'Send Private Enquiry'
+                  )}
                 </button>
               </form>
             )}
+          </div>
+        </div>
+
+        {/* Location Map */}
+        <div className="container">
+          <div className="contact-map-simple">
+            <iframe
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3929.409961340154!2d76.4730577!3d9.982954099999997!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3b07e0098d64511f%3A0xda45d7eafe0b14e9!2sLayam%20Wedding%20Cinemas!5e0!3m2!1sen!2sin!4v1795426705914!5m2!1sen!2sin"
+              width="100%"
+              height="260"
+              style={{ border: 0 }}
+              allowFullScreen
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              title="Layam Wedding Cinemas Studio Location"
+            />
           </div>
         </div>
       </section>
