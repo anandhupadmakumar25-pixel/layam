@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { normalizeImageUrl } from '../../utils/imageUrl.js'
 import './EventTable.css'
 
 function EventTable({ events, onOpenLiveHub, onView, onEdit, onDelete, onToggleGuestAccess }) {
@@ -33,11 +34,12 @@ function EventTable({ events, onOpenLiveHub, onView, onEdit, onDelete, onToggleG
                 <div className="admin-event-table__primary">
                   <img
                     src={
-                      event.cover_image ||
+                      normalizeImageUrl(event.cover_image, 400) ||
                       'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80'
                     }
                     alt={event.name}
                     className="admin-event-table__thumb"
+                    referrerPolicy="no-referrer"
                     onError={(e) => {
                       e.currentTarget.onerror = null
                       e.currentTarget.src =

@@ -11,6 +11,7 @@ import {
   updateEvent,
   uploadCoverImageToCloud,
 } from '../../services/api.js'
+import { extractGoogleDriveFileId, normalizeImageUrl } from '../../utils/imageUrl.js'
 import './AdminEvents.css'
 
 const getTodayDateString = () => new Date().toISOString().split('T')[0]
@@ -56,6 +57,7 @@ function AdminEvents() {
   const [coverUploadProgress, setCoverUploadProgress] = useState(0)
   const [coverUploadStatus, setCoverUploadStatus] = useState('')
   const [coverDragOver, setCoverDragOver] = useState(false)
+  const [coverPreviewError, setCoverPreviewError] = useState(false)
 
   const loadEvents = async () => {
     setLoading(true)
@@ -78,11 +80,15 @@ function AdminEvents() {
     setFormData(EMPTY_FORM)
     setApiError('')
     setFieldErrors({})
+    setCoverPreviewError(false)
+    setCoverUploadStatus('')
     setFormOpen(true)
   }
 
   const openEditForm = (event) => {
     setEditingId(event.id)
+    setCoverPreviewError(false)
+    setCoverUploadStatus('')
     setFormData({
       name: event.name || '',
       description: event.description || '',
@@ -545,8 +551,15 @@ function AdminEvents() {
                       placeholder="Upload an image to auto-fill cloud URL, or paste https://... URL"
                       value={formData.cover_image}
                       onChange={(e) => {
-                        setCoverUploadStatus('')
-                        handleChange(e)
+                        const rawValue = e.target.value
+                        const driveId = extractGoogleDriveFileId(rawValue)
+                        const nextValue = driveId ? normalizeImageUrl(rawValue) : rawValue
+                        setCoverPreviewError(false)
+                        setCoverUploadStatus(
+                          driveId ? '✓ Google Drive link converted for image display' : ''
+                        )
+                        setFormData((prev) => ({ ...prev, cover_image: nextValue }))
+                        setFieldErrors((prev) => ({ ...prev, cover_image: '' }))
                       }}
                     />
                     <button
@@ -577,16 +590,20 @@ function AdminEvents() {
 
                 {formData.cover_image && (
                   <div className="admin-cover-upload__preview">
-                    <img
-                      src={formData.cover_image}
-                      alt="Event cover preview"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none'
-                      }}
-                      onLoad={(e) => {
-                        e.currentTarget.style.display = 'block'
-                      }}
-                    />
+                    {coverPreviewError ? (
+                      <div className="admin-cover-upload__preview-error">
+                        <span>Preview failed</span>
+                        <small>Check URL / Drive sharing</small>
+                      </div>
+                    ) : (
+                      <img
+                        src={normalizeImageUrl(formData.cover_image)}
+                        alt="Event cover preview"
+                        referrerPolicy="no-referrer"
+                        onError={() => setCoverPreviewError(true)}
+                        onLoad={() => setCoverPreviewError(false)}
+                      />
+                    )}
                   </div>
                 )}
               </div>
@@ -802,10 +819,11 @@ function AdminEvents() {
             <div className="admin-event-modal__media">
               <img
                 src={
-                  viewingEvent.cover_image ||
+                  normalizeImageUrl(viewingEvent.cover_image) ||
                   'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85'
                 }
                 alt={viewingEvent.name}
+                referrerPolicy="no-referrer"
                 onError={(e) => {
                   e.currentTarget.onerror = null
                   e.currentTarget.src =
