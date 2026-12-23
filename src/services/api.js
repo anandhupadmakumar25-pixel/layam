@@ -1,14 +1,41 @@
+export function getActiveEnvironment() {
+  if (typeof window === 'undefined') return 'live'
+  const override = window.localStorage.getItem('SMART_STUDIO_API_ENV')
+  if (override === 'live' || override === 'local') return override
+  const host = window.location.hostname
+  if (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.startsWith('192.168.') ||
+    host.startsWith('10.') ||
+    host.endsWith('.local')
+  ) {
+    return 'local'
+  }
+  return 'live'
+}
+
+export function setActiveEnvironment(env) {
+  if (typeof window === 'undefined') return
+  if (env === 'live' || env === 'local') {
+    window.localStorage.setItem('SMART_STUDIO_API_ENV', env)
+  } else {
+    window.localStorage.removeItem('SMART_STUDIO_API_ENV')
+  }
+  window.location.reload()
+}
+
 function resolveApiBaseUrl() {
+  if (typeof window !== 'undefined') {
+    const env = getActiveEnvironment()
+    if (env === 'local') {
+      const host = window.location.hostname || '127.0.0.1'
+      return `http://${host}:8000/api`
+    }
+  }
   const configured = import.meta.env.VITE_API_BASE_URL
   if (configured && configured.trim() && !configured.includes('trycloudflare.com')) {
     return configured.trim().replace(/\/+$/, '')
-  }
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    const origin = window.location.origin
-    if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
-      return 'http://localhost:8000/api'
-    }
-    return `${origin}/api`
   }
   return 'https://layamweddings.com/api'
 }
@@ -179,6 +206,14 @@ export async function resetAdministratorPassword(adminId, payload) {
   return handleResponse(response)
 }
 
+export async function deleteAdministrator(adminId) {
+  const response = await fetch(`${API_BASE_URL}/admin/administrators/${adminId}/`, {
+    method: 'DELETE',
+    headers: buildHeaders(true),
+  })
+  return handleResponse(response)
+}
+
 export async function fetchAdministratorAuditLogs(params = {}) {
   const query = buildQueryString(params)
   const response = await fetch(`${API_BASE_URL}/auth/administrators/audit-logs/${query}`, {
@@ -188,9 +223,70 @@ export async function fetchAdministratorAuditLogs(params = {}) {
   return handleResponse(response)
 }
 
+/* Super Admin Registered Users & Biometrics Management Endpoints */
+export async function fetchRegisteredUsers(params = {}) {
+  const query = buildQueryString(params)
+  const response = await fetch(`${API_BASE_URL}/admin/registered-users/${query}`, {
+    method: 'GET',
+    headers: buildHeaders(true),
+  })
+  return handleResponse(response)
+}
+
+export async function fetchRegisteredUserDetail(guestId) {
+  const response = await fetch(`${API_BASE_URL}/admin/registered-users/${guestId}/`, {
+    method: 'GET',
+    headers: buildHeaders(true),
+  })
+  return handleResponse(response)
+}
+
+export async function createRegisteredUser(payload) {
+  const response = await fetch(`${API_BASE_URL}/admin/registered-users/`, {
+    method: 'POST',
+    headers: buildHeaders(true),
+    body: JSON.stringify(payload),
+  })
+  return handleResponse(response)
+}
+
+export async function updateRegisteredUser(guestId, payload) {
+  const response = await fetch(`${API_BASE_URL}/admin/registered-users/${guestId}/`, {
+    method: 'PATCH',
+    headers: buildHeaders(true),
+    body: JSON.stringify(payload),
+  })
+  return handleResponse(response)
+}
+
+export async function deleteRegisteredUser(guestId) {
+  const response = await fetch(`${API_BASE_URL}/admin/registered-users/${guestId}/`, {
+    method: 'DELETE',
+    headers: buildHeaders(true),
+  })
+  return handleResponse(response)
+}
+
+export async function downloadRegisteredUsersCsv(params = {}) {
+  const query = buildQueryString(params)
+  return triggerAuthenticatedBlobDownload(
+    `${API_BASE_URL}/admin/registered-users/export/csv/${query}`,
+    'layam-registered-users.csv'
+  )
+}
+
 /* Events & Dashboard Endpoints */
 export async function fetchDashboardStats() {
   const response = await fetch(`${API_BASE_URL}/events/stats/`, {
+    method: 'GET',
+    headers: buildHeaders(true),
+  })
+  return handleResponse(response)
+}
+
+export async function fetchPlatformStorage(quotaGb) {
+  const query = quotaGb ? `?quota_gb=${quotaGb}` : ''
+  const response = await fetch(`${API_BASE_URL}/admin/platform-storage/${query}`, {
     method: 'GET',
     headers: buildHeaders(true),
   })
@@ -230,6 +326,16 @@ export async function deleteEvent(eventId) {
     headers: buildHeaders(true),
   })
   if (response.status === 204) return true
+  return handleResponse(response)
+}
+
+export async function toggleEventGuestAccess(eventId, blocked = null) {
+  const payload = blocked !== null ? { blocked: Boolean(blocked) } : {}
+  const response = await fetch(`${API_BASE_URL}/events/${eventId}/toggle-guest-access/`, {
+    method: 'POST',
+    headers: buildHeaders(true),
+    body: JSON.stringify(payload),
+  })
   return handleResponse(response)
 }
 
@@ -287,10 +393,13 @@ function compressImageForCover(file, maxDimension = 1600, quality = 0.86) {
   })
 }
 
-function xhrUploadFormData(url, formData, onProgress) {
+function xhrUploadFormData(url, formData, onProgress, customHeaders = {}) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', url)
+    for (const [k, v] of Object.entries(customHeaders)) {
+      xhr.setRequestHeader(k, v)
+    }
     xhr.upload.onprogress = (ev) => {
       if (ev.lengthComputable && typeof onProgress === 'function') {
         onProgress(Math.min(98, Math.round((ev.loaded / ev.total) * 100)))
@@ -301,13 +410,13 @@ function xhrUploadFormData(url, formData, onProgress) {
         try {
           resolve(JSON.parse(xhr.responseText))
         } catch {
-          reject(new Error('Invalid JSON response from cloud image server.'))
+          reject(new Error('Invalid JSON response from image server.'))
         }
       } else {
-        reject(new Error(`Cloud upload failed with status ${xhr.status}`))
+        reject(new Error(`Upload failed with status ${xhr.status}`))
       }
     }
-    xhr.onerror = () => reject(new Error('Network error while uploading cover image to cloud.'))
+    xhr.onerror = () => reject(new Error('Network error while uploading cover image.'))
     xhr.send(formData)
   })
 }
@@ -322,7 +431,30 @@ export async function uploadCoverImageToCloud(file, onProgress) {
   const safeName =
     (optimizedFile.name || 'cover.jpg').replace(/[^a-zA-Z0-9._-]/g, '_') || 'cover.jpg'
 
-  // 1. Optional ImgBB API key if configured in environment
+  // 1. Direct Studio Backend Media Storage (Self-Hosted Permanent Storage - Preferred)
+  try {
+    const fd = new FormData()
+    fd.append('file', optimizedFile, safeName)
+    const token = getStoredToken()
+    const headers = {}
+    if (token) {
+      headers['Authorization'] = `Token ${token}`
+    }
+    const res = await xhrUploadFormData(
+      `${API_BASE_URL}/events/cover-upload/`,
+      fd,
+      onProgress,
+      headers
+    )
+    if (res?.url) {
+      if (typeof onProgress === 'function') onProgress(100)
+      return res.url
+    }
+  } catch (err) {
+    console.warn('Backend cover upload failed, trying cloud fallback...', err)
+  }
+
+  // 2. Optional ImgBB API key if configured in environment
   const imgbbKey = import.meta.env.VITE_IMGBB_API_KEY
   if (imgbbKey && imgbbKey.trim()) {
     try {
@@ -338,47 +470,35 @@ export async function uploadCoverImageToCloud(file, onProgress) {
         return res.data.url
       }
     } catch {
-      // Fall through to default cloud CDN
+      // Fall through to backup cloud CDN
     }
   }
 
-  // 2. Primary Cloud CDN (Uploadcare CDN)
-  try {
-    const pubKey = import.meta.env.VITE_UPLOADCARE_PUBLIC_KEY || 'demopublickey'
-    const fd = new FormData()
-    fd.append('UPLOADCARE_PUB_KEY', pubKey)
-    fd.append('UPLOADCARE_STORE', '1')
-    fd.append('file', optimizedFile, safeName)
-    const res = await xhrUploadFormData('https://upload.uploadcare.com/base/', fd, onProgress)
-    if (res?.file) {
-      if (typeof onProgress === 'function') onProgress(100)
-      return `https://ucarecdn.com/${res.file}/${safeName}`
+  // 3. Optional Uploadcare CDN ONLY if configured with a valid private key (not demo key)
+  const pubKey = import.meta.env.VITE_UPLOADCARE_PUBLIC_KEY
+  if (pubKey && pubKey.trim() && pubKey !== 'demopublickey') {
+    try {
+      const fd = new FormData()
+      fd.append('UPLOADCARE_PUB_KEY', pubKey.trim())
+      fd.append('UPLOADCARE_STORE', '1')
+      fd.append('file', optimizedFile, safeName)
+      const res = await xhrUploadFormData('https://upload.uploadcare.com/base/', fd, onProgress)
+      if (res?.file) {
+        if (typeof onProgress === 'function') onProgress(100)
+        return `https://ucarecdn.com/${res.file}/${safeName}`
+      }
+    } catch {
+      // Fall through
     }
-  } catch {
-    // Fall through to backup cloud CDN
   }
 
-  // 3. Fallback Cloud Host (tmpfiles CDN direct link)
-  const fallbackFd = new FormData()
-  fallbackFd.append('file', optimizedFile, safeName)
-  const fallbackRes = await xhrUploadFormData(
-    'https://tmpfiles.org/api/v1/upload',
-    fallbackFd,
-    onProgress
-  )
-  const rawUrl = fallbackRes?.data?.url
-  if (rawUrl) {
-    if (typeof onProgress === 'function') onProgress(100)
-    return rawUrl.replace('https://tmpfiles.org/', 'https://tmpfiles.org/dl/')
-  }
-
-  throw new Error('Unable to upload cover image to cloud. Please try again or paste a direct URL.')
+  throw new Error('Unable to upload cover image. Please check your network connection or try another photo.')
 }
 
 /* Photo Gallery Endpoints (Phase 4) */
 export async function fetchEventPhotos(
   eventId,
-  { page = 1, pageSize = 24, search = '', ordering = '-uploaded_at' } = {}
+  { page = 1, pageSize = 24, search = '', ordering = '-uploaded_at', favorited = false } = {}
 ) {
   const params = new URLSearchParams()
   params.set('page', String(page))
@@ -388,6 +508,9 @@ export async function fetchEventPhotos(
   }
   if (ordering) {
     params.set('ordering', ordering)
+  }
+  if (favorited) {
+    params.set('favorited', 'true')
   }
 
   const response = await fetch(`${API_BASE_URL}/events/${eventId}/photos/?${params.toString()}`, {
@@ -910,9 +1033,12 @@ export async function submitGuestConsent(
   return data
 }
 
-export async function submitGuestSelfieForMatching(qrToken, selfieFile) {
+export async function submitGuestSelfieForMatching(qrToken, selfieFile, guestDetails = {}) {
   const formData = new FormData()
   formData.append('selfie', selfieFile)
+  if (guestDetails.name) formData.append('name', guestDetails.name)
+  if (guestDetails.email) formData.append('email', guestDetails.email)
+  if (guestDetails.phone) formData.append('phone', guestDetails.phone)
 
   const headers = {}
   const csrfToken = getCsrfToken()
@@ -927,6 +1053,101 @@ export async function submitGuestSelfieForMatching(qrToken, selfieFile) {
       headers,
       credentials: 'include',
       body: formData,
+    }
+  )
+  return handleResponse(response)
+}
+
+export async function togglePhotoFavorite(
+  photoId,
+  { email, name, sessionId, notes, isAlbumSelection = true } = {}
+) {
+  const headers = { 'Content-Type': 'application/json' }
+  const csrfToken = getCsrfToken()
+  if (csrfToken) headers['X-CSRFToken'] = csrfToken
+
+  const response = await fetch(`${API_BASE_URL}/guest/photos/${photoId}/favorite/`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify({
+      email,
+      name,
+      session_id: sessionId,
+      notes,
+      is_album_selection: isAlbumSelection,
+    }),
+  })
+  return handleResponse(response)
+}
+
+export async function exportEventFavorites(eventId, format = 'txt') {
+  const response = await fetch(
+    `${API_BASE_URL}/events/${eventId}/favorites/export/?format=${encodeURIComponent(format)}`,
+    {
+      method: 'GET',
+      headers: buildHeaders(true, false),
+    }
+  )
+  if (!response.ok) {
+    let errDetail = `HTTP ${response.status}`
+    try {
+      const errJson = await response.json()
+      if (errJson?.detail) errDetail = errJson.detail
+    } catch {
+      // ignore
+    }
+    throw new Error(`Failed to export Lightroom favorites: ${errDetail}`)
+  }
+  if (format === 'txt') {
+    return response.text()
+  }
+  return handleResponse(response)
+}
+
+/* Super Admin Gallery Photo Shifting */
+export async function shiftEventPhotos(sourceEventId, { target_event_id, photo_ids, shift_all = false }) {
+  const response = await fetch(`${API_BASE_URL}/events/${sourceEventId}/photos/shift/`, {
+    method: 'POST',
+    headers: buildHeaders(true),
+    body: JSON.stringify({
+      target_event_id,
+      photo_ids,
+      shift_all,
+    }),
+  })
+  return handleResponse(response)
+}
+
+export async function registerGuest(qrToken, { name, email, phone } = {}) {
+  const headers = { 'Content-Type': 'application/json' }
+  const csrfToken = getCsrfToken()
+  if (csrfToken) headers['X-CSRFToken'] = csrfToken
+
+  const response = await fetch(
+    `${API_BASE_URL}/guest/qr/${encodeURIComponent(qrToken)}/register/`,
+    {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: JSON.stringify({ name, email, phone }),
+    }
+  )
+  return handleResponse(response)
+}
+
+export async function restoreGuestSession(qrToken, email) {
+  const headers = { 'Content-Type': 'application/json' }
+  const csrfToken = getCsrfToken()
+  if (csrfToken) headers['X-CSRFToken'] = csrfToken
+
+  const response = await fetch(
+    `${API_BASE_URL}/guest/qr/${encodeURIComponent(qrToken)}/restore-session/`,
+    {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: JSON.stringify({ email }),
     }
   )
   return handleResponse(response)
@@ -1148,6 +1369,163 @@ export async function downloadAdminEventEngagementPdf(eventId, params = {}) {
     `event-${eventId}-engagement-report.pdf`
   )
 }
+
+// Phase 12: Studio Profile & Dynamic Branding
+export async function fetchPublicStudioProfile() {
+  const url = `${API_BASE_URL}/public/studio-profile/`
+  const res = await fetch(url, { credentials: 'omit' })
+  if (!res.ok) {
+    throw new Error('Failed to load studio profile')
+  }
+  return res.json()
+}
+
+export async function fetchStudioProfile() {
+  const response = await fetch(`${API_BASE_URL}/admin/studio-profile/`, {
+    method: 'GET',
+    headers: buildHeaders(true, true),
+  })
+  return handleResponse(response)
+}
+
+export async function updateStudioProfile(formDataOrJson) {
+  const url = `${API_BASE_URL}/admin/studio-profile/`
+  const isFormData = formDataOrJson instanceof FormData
+  const headers = buildHeaders(true, !isFormData)
+  const body = isFormData ? formDataOrJson : JSON.stringify(formDataOrJson)
+  const response = await fetch(url, {
+    method: 'PATCH',
+    headers,
+    body,
+  })
+  return handleResponse(response)
+}
+
+// Phase 12: Dual Ingestion (Camera Wi-Fi FTP + Mobile Cable Companion)
+export async function fetchCameraIngestStatus() {
+  const response = await fetch(`${API_BASE_URL}/admin/camera-ingest/status/`, {
+    method: 'GET',
+    headers: buildHeaders(true, true),
+  })
+  return handleResponse(response)
+}
+
+export async function bindCameraIngestEvent(eventId) {
+  const response = await fetch(`${API_BASE_URL}/admin/camera-ingest/bind-event/`, {
+    method: 'POST',
+    headers: buildHeaders(true, true),
+    body: JSON.stringify({ event_id: eventId }),
+  })
+  return handleResponse(response)
+}
+
+// Phase 13: Customer Feedback, Email Campaigns & Google Review System
+export async function verifyFeedbackToken(token) {
+  const url = `${API_BASE_URL}/feedback/verify-token/?token=${encodeURIComponent(token)}`
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  })
+  if (!response.ok) {
+    let errorData = null
+    try {
+      errorData = await response.json()
+    } catch {
+      // ignore
+    }
+    const err = new Error(errorData?.detail || `Invalid invitation token (HTTP ${response.status})`)
+    err.status = response.status
+    err.data = errorData
+    throw err
+  }
+  return response.json()
+}
+
+export async function submitCustomerFeedback({ emoji, rating, message, token }) {
+  const url = `${API_BASE_URL}/feedback/`
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ emoji, rating, message, token: token || '' }),
+  })
+
+  if (!response.ok) {
+    let errorData = null
+    try {
+      errorData = await response.json()
+    } catch {
+      // ignore
+    }
+    const err = new Error(
+      errorData?.detail ||
+      errorData?.emoji?.[0] ||
+      errorData?.rating?.[0] ||
+      errorData?.message?.[0] ||
+      `Feedback submission failed (HTTP ${response.status})`
+    )
+    err.status = response.status
+    err.data = errorData
+    throw err
+  }
+
+  return response.json()
+}
+
+export async function fetchAdminCustomerFeedbackDashboard(params = {}) {
+  const query = new URLSearchParams()
+  if (params.search) query.set('search', params.search)
+  if (params.star_rating) query.set('star_rating', params.star_rating)
+  if (params.emoji) query.set('emoji', params.emoji)
+  if (params.invitation_status) query.set('invitation_status', params.invitation_status)
+  if (params.feedback_status) query.set('feedback_status', params.feedback_status)
+  if (params.page) query.set('page', params.page)
+  if (params.page_size) query.set('page_size', params.page_size)
+
+  const qs = query.toString() ? `?${query.toString()}` : ''
+  const response = await fetch(`${API_BASE_URL}/admin/customer-feedback/${qs}`, {
+    method: 'GET',
+    headers: buildHeaders(true, true),
+  })
+  return handleResponse(response)
+}
+
+export async function sendFeedbackInvitations({
+  mode = 'selected',
+  customer_ids = [],
+  campaign_name = '',
+  allow_resend,
+}) {
+  const payload = { mode, customer_ids, campaign_name }
+  if (typeof allow_resend === 'boolean') {
+    payload.allow_resend = allow_resend
+  }
+  const response = await fetch(`${API_BASE_URL}/admin/customer-feedback/send-invitations/`, {
+    method: 'POST',
+    headers: buildHeaders(true, true),
+    body: JSON.stringify(payload),
+  })
+  return handleResponse(response)
+}
+
+export async function retryFeedbackInvitation(invitationId) {
+  const response = await fetch(`${API_BASE_URL}/admin/customer-feedback/retry-invitation/${invitationId}/`, {
+    method: 'POST',
+    headers: buildHeaders(true, true),
+  })
+  return handleResponse(response)
+}
+
+export function getCustomerFeedbackExportCsvUrl() {
+  const token = window.localStorage.getItem(TOKEN_STORAGE_KEY)
+  return `${API_BASE_URL}/admin/customer-feedback/export-csv/?token=${encodeURIComponent(token || '')}`
+}
+
+
+
+
 
 
 

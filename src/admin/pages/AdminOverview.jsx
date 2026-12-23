@@ -31,13 +31,14 @@ const SAMPLE_GUEST_ACTIVITY = [
 ]
 
 function AdminOverview() {
-  const { hasPermission } = useAuth()
+  const { isSuperAdmin, hasPermission } = useAuth()
   const [stats, setStats] = useState({
     total_events: 0,
     total_photographs: 0,
     active_galleries: 0,
     recent_events: [],
     recent_photos: [],
+    storage: null,
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -53,6 +54,7 @@ function AdminOverview() {
             active_galleries: data.active_galleries || 0,
             recent_events: data.recent_events || [],
             recent_photos: data.recent_photos || [],
+            storage: data.storage || null,
           })
           setLoading(false)
         }
@@ -74,6 +76,111 @@ function AdminOverview() {
 
 
       {error && <div className="admin-overview__error">{error}</div>}
+
+      {/* Super Admin: Platform Storage, Free Space & Limit Tracker */}
+      {isSuperAdmin && stats.storage && (
+        <section
+          className={`admin-storage-hub ${
+            stats.storage.is_limit_over
+              ? 'is-limit-over'
+              : stats.storage.is_warning
+              ? 'is-warning'
+              : 'is-healthy'
+          }`}
+          aria-label="Platform Storage Capacity"
+        >
+          <div className="admin-storage-hub__header">
+            <div className="admin-storage-hub__title-wrap">
+              <span className="admin-storage-hub__eyebrow">Platform Infrastructure &bull; SuperAdmin</span>
+              <h2>Platform Free Space &amp; Storage Health</h2>
+            </div>
+            <div className="admin-storage-hub__badge-wrap">
+              {stats.storage.is_limit_over ? (
+                <span className="storage-badge storage-badge--danger">
+                  <span className="storage-badge__dot" /> 🚨 Limit Over / Full
+                </span>
+              ) : stats.storage.is_warning ? (
+                <span className="storage-badge storage-badge--warning">
+                  <span className="storage-badge__dot" /> ⚠️ High Storage Warning
+                </span>
+              ) : (
+                <span className="storage-badge storage-badge--healthy">
+                  <span className="storage-badge__dot" /> 🟢 Storage Healthy &amp; Optimal
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Storage Meter Bar */}
+          <div className="admin-storage-meter">
+            <div className="admin-storage-meter__track">
+              <div
+                className={`admin-storage-meter__fill ${
+                  stats.storage.is_limit_over
+                    ? 'fill--danger'
+                    : stats.storage.is_warning
+                    ? 'fill--warning'
+                    : 'fill--healthy'
+                }`}
+                style={{ width: `${Math.min(stats.storage.disk_used_percent, 100)}%` }}
+              />
+            </div>
+            <div className="admin-storage-meter__legend">
+              <span>
+                <strong>Used:</strong> {stats.storage.used_disk_gb} GB ({stats.storage.disk_used_percent}%)
+              </span>
+              <span className="admin-storage-meter__free">
+                <strong>Available Free Space: {stats.storage.free_disk_gb} GB</strong>
+              </span>
+              <span>
+                <strong>Total Capacity:</strong> {stats.storage.total_disk_gb} GB
+              </span>
+            </div>
+          </div>
+
+          {/* Metric Tiles */}
+          <div className="admin-storage-tiles">
+            <div className="admin-storage-tile">
+              <span className="admin-storage-tile__label">Platform Free Space</span>
+              <div className="admin-storage-tile__value text-success">
+                {stats.storage.free_disk_gb} <span className="admin-storage-tile__unit">GB</span>
+              </div>
+              <span className="admin-storage-tile__hint">Available for new camera uploads</span>
+            </div>
+
+            <div className="admin-storage-tile">
+              <span className="admin-storage-tile__label">Server Disk Used</span>
+              <div className="admin-storage-tile__value">
+                {stats.storage.used_disk_gb} <span className="admin-storage-tile__unit">/ {stats.storage.total_disk_gb} GB</span>
+              </div>
+              <span className="admin-storage-tile__hint">{stats.storage.disk_used_percent}% of NVMe capacity</span>
+            </div>
+
+            <div className="admin-storage-tile">
+              <span className="admin-storage-tile__label">Photo Archives Media</span>
+              <div className="admin-storage-tile__value text-gold">
+                {stats.storage.media_gb} <span className="admin-storage-tile__unit">GB</span>
+              </div>
+              <span className="admin-storage-tile__hint">{stats.storage.photo_count} photographs cataloged</span>
+            </div>
+
+            <div className="admin-storage-tile">
+              <span className="admin-storage-tile__label">Camera FTP Buffer</span>
+              <div className="admin-storage-tile__value">
+                {stats.storage.camera_inbox_mb} <span className="admin-storage-tile__unit">MB</span>
+              </div>
+              <span className="admin-storage-tile__hint">Active Wi-Fi ingest inbox</span>
+            </div>
+          </div>
+
+          {/* Critical limit notice if over */}
+          {stats.storage.is_limit_over && (
+            <div className="admin-storage-alert alert--danger">
+              <strong>⚠️ Storage Limit Exceeded:</strong> Platform storage has reached critical capacity ({stats.storage.disk_used_percent}% used, only {stats.storage.free_disk_gb} GB remaining). Inbound camera uploads may soon be paused. Please archive older events or expand disk storage.
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 1. Statistic Cards */}
       <section className="admin-overview__stats-grid" aria-label="Studio Statistics">
@@ -145,9 +252,17 @@ function AdminOverview() {
             {stats.recent_events.map((ev) => (
               <li key={ev.id} className="admin-recent-events__item">
                 <img
-                  src={ev.cover_image}
+                  src={
+                    ev.cover_image ||
+                    'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80'
+                  }
                   alt={ev.name}
                   className="admin-recent-events__thumb"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src =
+                      'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80'
+                  }}
                 />
                 <div className="admin-recent-events__info">
                   <strong>{ev.name}</strong>

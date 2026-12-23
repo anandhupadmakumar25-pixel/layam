@@ -1,0 +1,846 @@
+/* ==========================================================================
+   Customer Feedback & Google Review System
+   Palette: Layam Studio Gold (#c5a059), Charcoal (#111111), Warm Ivory (#faf8f5)
+   ========================================================================== */
+
+.feedback-page {
+  position: relative;
+  min-height: calc(100vh - var(--nav-height, 88px));
+  padding: clamp(28px, 4.5vw, 56px) 24px clamp(44px, 6vw, 76px);
+  background-color: var(--bg-secondary, #faf8f5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: clip;
+  width: 100%;
+}
+
+/* Ambient background gradients for soft luxury atmosphere */
+.feedback-page__ambient-top {
+  position: absolute;
+  top: -120px;
+  right: -100px;
+  width: 500px;
+  height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(197, 160, 89, 0.12) 0%, rgba(250, 248, 245, 0) 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.feedback-page__ambient-bottom {
+  position: absolute;
+  bottom: -150px;
+  left: -120px;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(197, 160, 89, 0.09) 0%, rgba(250, 248, 245, 0) 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.feedback-page__container {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Main Feedback Card */
+.feedback-card {
+  background: #ffffff;
+  border: 1px solid rgba(197, 160, 89, 0.28);
+  border-radius: 24px;
+  padding: 40px 36px;
+  box-shadow: 0 16px 40px -12px rgba(17, 17, 17, 0.08), 0 2px 8px rgba(197, 160, 89, 0.05);
+  transition: box-shadow 0.3s ease;
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .feedback-page {
+    padding: 24px 16px 52px;
+  }
+  .feedback-page__ambient-top,
+  .feedback-page__ambient-bottom {
+    width: 300px;
+    height: 300px;
+  }
+  .feedback-card {
+    padding: 30px 22px;
+    border-radius: 20px;
+  }
+}
+
+@media (max-width: 540px) {
+  .feedback-page {
+    padding: 18px 12px 44px;
+    align-items: flex-start;
+  }
+  .feedback-card {
+    padding: 24px 14px;
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .feedback-page {
+    padding: 14px 10px 36px;
+  }
+  .feedback-card {
+    padding: 20px 12px;
+    border-radius: 16px;
+  }
+}
+
+/* Header Section */
+.feedback-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.feedback-header__eyebrow {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-dark, #a6813c);
+  margin-bottom: 10px;
+}
+
+.feedback-header__title {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 4vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-primary, #111111);
+  margin-bottom: 12px;
+}
+
+.feedback-header__subtitle {
+  font-family: var(--font-sans);
+  font-size: clamp(1rem, 2.2vw, 1.15rem);
+  line-height: 1.5;
+  color: var(--text-secondary, #4a4845);
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.feedback-customer-pill {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 8px 18px;
+  background: rgba(197, 160, 89, 0.12);
+  border: 1px solid rgba(197, 160, 89, 0.35);
+  border-radius: 20px;
+  font-size: 0.92rem;
+  color: var(--text-primary, #111111);
+}
+
+.feedback-loading-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-secondary, #4a4845);
+}
+
+.feedback-loading-state .feedback-submit-btn__spinner {
+  border-color: rgba(197, 160, 89, 0.25);
+  border-top-color: var(--gold, #c5a059);
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 16px;
+}
+
+.feedback-token-error {
+  text-align: center;
+  padding: 30px 10px;
+}
+
+/* Alerts & Validation Notifications */
+.feedback-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  margin-bottom: 22px;
+  line-height: 1.45;
+  animation: feedbackSlideIn 0.25s ease-out;
+}
+
+.feedback-alert--warning {
+  background-color: #fff9ed;
+  border: 1px solid #f2d49c;
+  color: #8c5d0a;
+}
+
+.feedback-alert--error {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.feedback-alert--info {
+  background-color: #f0f7ff;
+  border: 1px solid #c7e0ff;
+  color: #1a5ea6;
+}
+
+.feedback-alert__icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+/* Form Sections */
+.feedback-section {
+  margin-bottom: 30px;
+}
+
+.feedback-section__heading {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: clamp(1.2rem, 2.5vw, 1.35rem);
+  font-weight: 600;
+  color: var(--text-primary, #111111);
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.feedback-section__optional {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-muted, #78746d);
+  margin-left: 4px;
+}
+
+/* 3. Interactive Emoji Selector Row */
+.feedback-emojis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.feedback-emoji-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 82px;
+  padding: 14px 6px;
+  background: #faf8f5;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.28s cubic-bezier(0.2, 0.8, 0.4, 1);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.feedback-emoji-btn__char {
+  font-size: clamp(1.85rem, 5vw, 2.7rem);
+  line-height: 1;
+  display: block;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.feedback-emoji-btn__label {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary, #4a4845);
+  text-align: center;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  transition: color 0.2s ease;
+}
+
+@media (max-width: 540px) {
+  .feedback-emojis {
+    gap: 6px;
+  }
+  .feedback-emoji-btn {
+    padding: 11px 3px;
+    min-height: 76px;
+    border-radius: 14px;
+  }
+  .feedback-emoji-btn__char {
+    font-size: 1.85rem;
+  }
+  .feedback-emoji-btn__label {
+    font-size: 0.68rem;
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: 374px) {
+  .feedback-emojis {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .feedback-emoji-btn {
+    flex: 1 1 calc(33.33% - 8px);
+    min-width: 80px;
+    max-width: 108px;
+    padding: 10px 4px;
+  }
+}
+
+/* Hover & Selected Emoji Animations */
+@media (hover: hover) {
+  .feedback-emoji-btn:hover {
+    background: #ffffff;
+    border-color: rgba(197, 160, 89, 0.5);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px -4px rgba(197, 160, 89, 0.25);
+  }
+
+  .feedback-emoji-btn:hover .feedback-emoji-btn__char {
+    transform: scale(1.16);
+  }
+}
+
+.feedback-emoji-btn.is-selected {
+  background: #ffffff;
+  border-color: var(--gold, #c5a059);
+  box-shadow: 0 10px 24px -4px rgba(197, 160, 89, 0.35), 0 0 0 3px rgba(197, 160, 89, 0.15);
+  transform: translateY(-4px) scale(1.04);
+}
+
+.feedback-emoji-btn.is-selected .feedback-emoji-btn__char {
+  transform: scale(1.22);
+  animation: emojiBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.feedback-emoji-btn.is-selected .feedback-emoji-btn__label {
+  color: var(--gold-dark, #a6813c);
+  font-weight: 700;
+}
+
+/* Active indicator pill */
+.feedback-selected-banner-wrap {
+  text-align: center;
+  margin-top: 14px;
+}
+
+.feedback-selected-banner {
+  text-align: center;
+  padding: 8px 16px;
+  background: rgba(197, 160, 89, 0.1);
+  border-radius: 20px;
+  font-size: 0.88rem;
+  color: var(--gold-dark, #a6813c);
+  display: inline-block;
+  max-width: 100%;
+}
+
+.feedback-selected-banner__text strong {
+  color: var(--text-primary, #111111);
+}
+
+/* 4. Star Rating Section */
+.feedback-section--stars {
+  text-align: center;
+  padding: 16px 0 6px;
+  border-top: 1px solid #f0ebe2;
+  border-bottom: 1px solid #f0ebe2;
+}
+
+.feedback-stars {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 2vw, 12px);
+  margin: 6px 0 10px;
+  touch-action: manipulation;
+  max-width: 100%;
+}
+
+.feedback-star-btn {
+  background: none;
+  border: none;
+  padding: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .feedback-star-btn:hover {
+    transform: scale(1.22);
+  }
+}
+
+.feedback-star-btn:active {
+  transform: scale(0.95);
+}
+
+.star-svg {
+  width: clamp(28px, 7.5vw, 34px);
+  height: clamp(28px, 7.5vw, 34px);
+  transition: all 0.22s ease-in-out;
+}
+
+.star-svg.is-filled {
+  filter: drop-shadow(0 2px 6px rgba(197, 160, 89, 0.45));
+}
+
+.feedback-rating-label {
+  min-height: 24px;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-secondary, #4a4845);
+}
+
+.feedback-rating-label__active {
+  color: var(--gold-dark, #a6813c);
+  letter-spacing: 0.02em;
+}
+
+.feedback-rating-label__prompt {
+  color: var(--text-muted, #78746d);
+  font-weight: 400;
+  font-size: 0.88rem;
+}
+
+/* 5. Optional Textarea Message */
+.feedback-textarea-wrapper {
+  position: relative;
+}
+
+.feedback-textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #e2ddd5;
+  background-color: #faf8f5;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-primary, #111111);
+  resize: vertical;
+  min-height: 110px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.feedback-textarea::placeholder {
+  color: #9a9489;
+  font-style: normal;
+}
+
+.feedback-textarea:focus {
+  background-color: #ffffff;
+  border-color: var(--gold, #c5a059);
+  box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.16);
+}
+
+.feedback-textarea__counter {
+  text-align: right;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--text-muted, #78746d);
+  margin-top: 6px;
+}
+
+/* 6. Submit Button */
+.feedback-actions {
+  margin-top: 26px;
+}
+
+.feedback-submit-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 28px;
+  background: linear-gradient(135deg, #111111 0%, #262626 100%);
+  color: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 14px;
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 10px 24px -6px rgba(17, 17, 17, 0.25);
+}
+
+.feedback-submit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--gold-dark, #a6813c) 0%, var(--gold, #c5a059) 100%);
+  border-color: var(--gold, #c5a059);
+  box-shadow: 0 12px 28px -6px rgba(197, 160, 89, 0.4);
+  transform: translateY(-2px);
+}
+
+.feedback-submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.feedback-submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.feedback-submit-btn__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: feedbackSpin 0.7s linear infinite;
+}
+
+/* ==========================================================================
+   7 & 8. Thank You & Google Review View
+   ========================================================================== */
+
+.feedback-thankyou {
+  text-align: center;
+  padding: 20px 8px 10px;
+}
+
+.feedback-thankyou__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(197, 160, 89, 0.15) 0%, rgba(197, 160, 89, 0.05) 100%);
+  border: 2px solid rgba(197, 160, 89, 0.35);
+  margin-bottom: 22px;
+  box-shadow: 0 8px 24px -4px rgba(197, 160, 89, 0.25);
+  animation: badgePop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.feedback-thankyou__heart {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.feedback-thankyou__title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 4vw, 2.7rem);
+  font-weight: 500;
+  color: var(--text-primary, #111111);
+  margin-bottom: 14px;
+}
+
+.feedback-thankyou__body {
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--text-secondary, #4a4845);
+  max-width: 540px;
+  margin: 0 auto 12px;
+}
+
+.feedback-thankyou__closing {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--gold-dark, #a6813c);
+  margin: 18px 0 24px;
+}
+
+.feedback-thankyou__summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 28px;
+  max-width: 100%;
+}
+
+.feedback-thankyou__chip {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: #faf8f5;
+  border: 1px solid #e8e3da;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary, #4a4845);
+  max-width: 100%;
+}
+
+/* Google Review Card inside Thank You */
+.feedback-google-card {
+  margin-top: 10px;
+  padding: 28px 24px;
+  background: linear-gradient(180deg, #ffffff 0%, #faf8f5 100%);
+  border: 2px dashed rgba(197, 160, 89, 0.5);
+  border-radius: 18px;
+  box-shadow: 0 10px 24px -8px rgba(17, 17, 17, 0.05);
+}
+
+.feedback-google-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.feedback-google-card__heading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.15rem, 3vw, 1.3rem);
+  font-weight: 600;
+  color: var(--text-primary, #111111);
+}
+
+.feedback-google-card__text {
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--text-secondary, #4a4845);
+  max-width: 480px;
+  margin: 0 auto 20px;
+}
+
+.feedback-google-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.feedback-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 20px;
+  background: #faf8f5;
+  color: var(--text-primary, #111111);
+  border: 1.5px solid rgba(197, 160, 89, 0.45);
+  border-radius: 14px;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  max-width: 100%;
+}
+
+.feedback-copy-btn:hover {
+  background: #ffffff;
+  border-color: var(--gold, #c5a059);
+  color: var(--gold-dark, #a6813c);
+}
+
+/* Prominent Google Review Button */
+.feedback-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 32px;
+  background: #ffffff;
+  color: #1f1f1f;
+  border: 1.5px solid #dadce0;
+  border-radius: 14px;
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.28s cubic-bezier(0.2, 0.8, 0.4, 1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  max-width: 100%;
+}
+
+@media (hover: hover) {
+  .feedback-google-btn:hover {
+    background: #f8fafd;
+    border-color: #4285f4;
+    box-shadow: 0 8px 24px rgba(66, 133, 244, 0.2);
+    transform: translateY(-2px);
+    color: #1a73e8;
+  }
+}
+
+.feedback-google-btn:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 540px) {
+  .feedback-submit-btn {
+    padding: 14px 20px;
+    font-size: 0.98rem;
+  }
+  .feedback-thankyou__summary {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  .feedback-thankyou__chip {
+    width: 100%;
+    text-align: center;
+  }
+  .feedback-google-card {
+    padding: 20px 14px;
+  }
+  .feedback-google-card__actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .feedback-copy-btn,
+  .feedback-google-btn {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 0.95rem;
+    white-space: normal;
+    text-align: center;
+  }
+  .feedback-thankyou__nav {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .feedback-secondary-btn {
+    width: 100%;
+  }
+}
+
+.google-btn__icon {
+  flex-shrink: 0;
+}
+
+.feedback-google-card__note {
+  font-size: 0.78rem;
+  color: var(--text-muted, #78746d);
+  margin-top: 14px;
+}
+
+/* Secondary Navigation */
+.feedback-thankyou__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid #f0ebe2;
+}
+
+.feedback-secondary-btn {
+  background: none;
+  border: 1px solid #dcd7ce;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-secondary, #4a4845);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.feedback-secondary-btn:hover {
+  border-color: var(--gold, #c5a059);
+  color: var(--gold-dark, #a6813c);
+  background: #ffffff;
+}
+
+.feedback-secondary-link {
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--gold-dark, #a6813c);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.feedback-secondary-link:hover {
+  text-decoration: underline;
+  color: var(--text-primary, #111111);
+}
+
+/* Helper accessibility class */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Keyframe animations */
+@keyframes feedbackSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes emojiBounce {
+  0% {
+    transform: scale(0.9);
+  }
+  50% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes badgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes feedbackSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+

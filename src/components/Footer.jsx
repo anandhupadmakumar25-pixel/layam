@@ -162,6 +162,7 @@ function Footer() {
             <Link to="/services" className="minimal-footer__nav-link">SERVICES &amp; PACKAGES</Link>
             <Link to="/events" className="minimal-footer__nav-link">PORTFOLIO</Link>
             <Link to="/contact" className="minimal-footer__nav-link">CONTACT</Link>
+            <Link to="/feedback" className="minimal-footer__nav-link">FEEDBACK</Link>
           </nav>
 
           {/* Copyright Notice */}

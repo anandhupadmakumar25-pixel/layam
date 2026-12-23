@@ -10,6 +10,11 @@ import AdminQrCodes from './pages/AdminQrCodes.jsx'
 import AdminRecognition from './pages/AdminRecognition.jsx'
 import AdminGuestActivity from './pages/AdminGuestActivity.jsx'
 import AdminAdministrators from './pages/AdminAdministrators.jsx'
+import AdminRegisteredUsers from './pages/AdminRegisteredUsers.jsx'
+import AdminCameraIngest from './pages/AdminCameraIngest.jsx'
+import AdminCustomerFeedback from './pages/AdminCustomerFeedback.jsx'
+import AdminAlbumViewer from './pages/AdminAlbumViewer.jsx'
+import AdminSettings from './pages/AdminSettings.jsx'
 import AdminChangePassword from './pages/AdminChangePassword.jsx'
 import AdminAccessDenied from './components/AdminAccessDenied.jsx'
 import { useAuth } from '../hooks/useAuth.jsx'
@@ -56,7 +61,7 @@ function AdminRoutes() {
         <Route
           path="photo-sorter"
           element={
-            <ModuleGuard moduleKey="gallery" title="AI Photo Culling & Folder Sorter">
+            <ModuleGuard moduleKey="photo_sorter" title="AI Photo Culling & Folder Sorter">
               <AdminPhotoSorter />
             </ModuleGuard>
           }
@@ -86,6 +91,30 @@ function AdminRoutes() {
           }
         />
         <Route
+          path="camera-ingest"
+          element={
+            <ModuleGuard moduleKey="camera_ftp" title="Camera &amp; Mobile Ingest">
+              <AdminCameraIngest />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="customer-feedback"
+          element={
+            <ModuleGuard moduleKey="customer_feedback" title="Customer Feedback &amp; Reviews">
+              <AdminCustomerFeedback />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="album-viewer"
+          element={
+            <ModuleGuard moduleKey="album_viewer" title="Album Viewer">
+              <AdminAlbumViewer />
+            </ModuleGuard>
+          }
+        />
+        <Route
           path="administrators"
           element={
             <ModuleGuard superAdminOnly title="Administrator Management">
@@ -93,7 +122,22 @@ function AdminRoutes() {
             </ModuleGuard>
           }
         />
-        <Route path="settings" element={<Navigate to="/admin" replace />} />
+        <Route
+          path="registered-users"
+          element={
+            <ModuleGuard superAdminOnly title="Registered Users &amp; Biometrics">
+              <AdminRegisteredUsers />
+            </ModuleGuard>
+          }
+        />
+        <Route
+          path="settings"
+          element={
+            <ModuleGuard superAdminOnly title="Studio Branding &amp; Settings">
+              <AdminSettings />
+            </ModuleGuard>
+          }
+        />
         <Route path="change-password" element={<AdminChangePassword />} />
       </Route>
       <Route path="*" element={<Navigate to="/admin" replace />} />

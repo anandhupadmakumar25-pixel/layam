@@ -1,0 +1,808 @@
+.admin-camera-page {
+  padding: 1.5rem 2rem 3rem;
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+.admin-camera__header {
+  margin-bottom: 2rem;
+}
+
+.admin-camera__title {
+  font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #111111;
+  margin: 0.35rem 0 0.5rem;
+}
+
+.admin-camera__subtitle {
+  color: #555555;
+  font-size: 0.95rem;
+  max-width: 760px;
+  line-height: 1.55;
+}
+
+.admin-camera__banner {
+  padding: 1rem 1.25rem;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.admin-camera__banner--error {
+  background-color: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+}
+
+.admin-camera__banner--success {
+  background-color: #dcfce7;
+  border: 1px solid #86efac;
+  color: #15803d;
+}
+
+.admin-camera__loading {
+  padding: 3rem;
+  text-align: center;
+  color: #666666;
+}
+
+/* Tabs */
+.admin-camera__tabs {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  border-bottom: 2px solid #e8e3da;
+  padding-bottom: 0.5rem;
+}
+
+.admin-camera__tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+  cursor: pointer;
+  color: #666666;
+  transition: all 0.2s;
+  margin-bottom: -2px;
+}
+
+.admin-camera__tab-btn span {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #333333;
+}
+
+.admin-camera__tab-btn small {
+  font-size: 0.78rem;
+  color: #777777;
+}
+
+.admin-camera__tab-btn:hover {
+  color: #111111;
+}
+
+.admin-camera__tab-btn:hover span {
+  color: #9e7d3b;
+}
+
+.admin-camera__tab-btn.is-active {
+  border-bottom-color: #9e7d3b;
+}
+
+.admin-camera__tab-btn.is-active span {
+  color: #9e7d3b;
+}
+
+/* Containers */
+.admin-camera__mobile-container {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 2rem;
+  align-items: start;
+}
+
+.admin-camera__wifi-container {
+  max-width: 900px;
+}
+
+/* White Luxury Cards */
+.admin-camera__card {
+  background: #ffffff;
+  border: 1px solid #e8e3da;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.admin-camera__card-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #111111;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-camera__card-desc {
+  font-size: 0.9rem;
+  color: #555555;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.admin-camera__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.admin-camera__field label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #333333;
+}
+
+.admin-camera__select {
+  padding: 0.8rem 1rem;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  color: #111111;
+  font-family: inherit;
+  font-size: 0.95rem;
+  transition: border-color 0.2s;
+}
+
+.admin-camera__select:focus {
+  outline: none;
+  border-color: #9e7d3b;
+  box-shadow: 0 0 0 3px rgba(158, 125, 59, 0.15);
+}
+
+/* Dropzone */
+.admin-camera__dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  background: #faf8f5;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-camera__dropzone:hover,
+.admin-camera__dropzone.has-files {
+  border-color: #9e7d3b;
+  background: rgba(158, 125, 59, 0.04);
+}
+
+.admin-camera__dropzone-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.admin-camera__dropzone h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #111111;
+  margin: 0;
+}
+
+.admin-camera__dropzone p {
+  font-size: 0.85rem;
+  color: #666666;
+  max-width: 440px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.admin-camera__choose-btn {
+  margin-top: 0.5rem;
+  border-color: #333333;
+  color: #111111;
+  font-weight: 600;
+}
+
+.admin-camera__choose-btn:hover {
+  background: #111111;
+  color: #ffffff;
+}
+
+.admin-camera__file-summary {
+  display: flex;
+  justify-content: space-between;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  color: #334155;
+  font-weight: 500;
+}
+
+.admin-camera__progress-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.admin-camera__progress-bar {
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+
+.admin-camera__progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #9e7d3b, #d4af37);
+  transition: width 0.2s ease;
+}
+
+.admin-camera__progress-text {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: #666666;
+  font-weight: 500;
+}
+
+.admin-camera__action-btn {
+  padding: 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: #111111;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.admin-camera__action-btn:hover {
+  background: #9e7d3b;
+  transform: translateY(-1px);
+}
+
+/* Side Card */
+.admin-camera__side-card {
+  background: #ffffff;
+  border: 1px solid #e8e3da;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  padding: 1.75rem;
+}
+
+.admin-camera__side-card h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #111111;
+  margin: 0 0 1rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-camera__feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.admin-camera__feature-list li {
+  font-size: 0.88rem;
+  color: #555555;
+  line-height: 1.55;
+  padding-left: 1.35rem;
+  position: relative;
+}
+
+.admin-camera__feature-list li::before {
+  content: '✦';
+  position: absolute;
+  left: 0;
+  color: #9e7d3b;
+  font-size: 0.75rem;
+  top: 0.15rem;
+}
+
+.admin-camera__feature-list strong {
+  color: #111111;
+  font-weight: 700;
+}
+
+/* Wi-Fi Binding & Status */
+.admin-camera__bind-row {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.admin-camera__bind-row .admin-camera__select {
+  flex: 1;
+}
+
+.admin-camera__status-box {
+  background: #ffffff;
+  border: 1px solid #e8e3da;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+}
+
+.admin-camera__status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #111111;
+}
+
+.admin-camera__status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.admin-camera__status-dot.is-active {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+}
+
+.admin-camera__status-dot.is-inactive {
+  background: #ef4444;
+}
+
+/* Credentials Grid */
+.admin-camera__creds-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.admin-camera__cred-item {
+  background: #ffffff;
+  border: 1px solid #e8e3da;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  border-radius: 6px;
+  padding: 0.85rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.admin-camera__cred-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #666666;
+}
+
+.admin-camera__cred-val {
+  font-size: 1rem;
+  color: #9e7d3b !important;
+  font-weight: 700;
+  font-family: monospace;
+}
+
+/* Guides Header */
+.admin-camera__guides-header {
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+
+.admin-camera__section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111111 !important;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.4rem;
+}
+
+.admin-camera__guides-intro {
+  font-size: 0.9rem;
+  color: #555555;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Permanence Card */
+.admin-camera__permanence-card {
+  display: flex;
+  gap: 1.25rem;
+  background: #faf6ee;
+  border: 1px solid #e6d5b3;
+  border-radius: 8px;
+  padding: 1.35rem 1.5rem;
+  margin-bottom: 1.5rem;
+  align-items: flex-start;
+  box-shadow: 0 4px 12px rgba(158, 125, 59, 0.08);
+}
+
+.admin-camera__permanence-icon {
+  font-size: 1.8rem;
+  flex-shrink: 0;
+  line-height: 1;
+  padding-top: 0.15rem;
+}
+
+.admin-camera__permanence-content h4 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #9e7d3b !important;
+  margin: 0 0 0.85rem;
+}
+
+.admin-camera__permanence-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.admin-camera__permanence-col strong {
+  display: block;
+  font-size: 0.9rem;
+  color: #111111;
+  margin: 0.35rem 0 0.25rem;
+}
+
+.admin-camera__permanence-col p {
+  font-size: 0.84rem;
+  color: #4a4845;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.admin-camera__perm-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+}
+
+.admin-camera__perm-badge--one-time {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.admin-camera__perm-badge--event {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+/* Guides Stack */
+.admin-camera__guides-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.admin-camera__guide-box {
+  background: #ffffff;
+  border: 1px solid #e8e3da;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  padding: 1.35rem 1.6rem;
+  transition: all 0.2s ease;
+}
+
+.admin-camera__guide-box:hover {
+  border-color: #9e7d3b;
+  box-shadow: 0 6px 20px rgba(158, 125, 59, 0.1);
+}
+
+.admin-camera__guide-box--highlight {
+  border: 1.5px solid #d4af37;
+  background: #ffffff;
+}
+
+.admin-camera__guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.admin-camera__guide-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.admin-camera__brand-badge {
+  background: #ff6600;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 3px;
+}
+
+.admin-camera__brand-badge--canon {
+  background: #cc0000;
+}
+
+.admin-camera__brand-badge--nikon {
+  background: #ffd100;
+  color: #111111;
+}
+
+.admin-camera__camera-tag {
+  font-size: 0.72rem;
+  color: #9e7d3b;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.admin-camera__guide-box h4 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #111111 !important;
+  margin: 0;
+}
+
+.admin-camera__guide-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.admin-camera__mode-box {
+  background: #faf8f5;
+  border: 1px solid #ede8e0;
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+}
+
+.admin-camera__mode-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  color: #9e7d3b;
+  font-weight: 700;
+  margin-bottom: 0.65rem;
+}
+
+.admin-camera__step-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.86rem;
+  color: #4a4845;
+  line-height: 1.6;
+}
+
+.admin-camera__step-list strong {
+  color: #111111;
+  font-weight: 700;
+}
+
+.admin-camera__step-list code {
+  background: #ede8e0;
+  color: #111111;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.admin-camera__sub-steps {
+  margin: 0.4rem 0 0.2rem;
+  padding-left: 1.25rem;
+  list-style-type: square;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  color: #555555;
+}
+
+.admin-camera__sub-steps code {
+  color: #9e7d3b;
+  background: #f5eedf;
+  font-weight: 700;
+}
+
+.admin-camera__tip {
+  display: inline-block;
+  margin-top: 0.4rem;
+  color: #15803d;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.admin-camera__guide-box p {
+  font-size: 0.86rem;
+  color: #4a4845;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.admin-camera__guide-box code {
+  background: #ede8e0;
+  color: #111111;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* Live Camera Connection Signal Monitor */
+.admin-camera__live-signal-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  background: linear-gradient(135deg, #18181b 0%, #27272a 100%);
+  border: 1px solid #3f3f46;
+  border-radius: 10px;
+  padding: 1.25rem 1.75rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  color: #ffffff;
+}
+
+.admin-camera__signal-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.admin-camera__signal-badge-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.admin-camera__signal-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.admin-camera__signal-dot.is-live {
+  background-color: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+  animation: signalPulse 2s infinite;
+}
+
+.admin-camera__signal-dot.is-idle {
+  background-color: #eab308;
+  box-shadow: 0 0 8px rgba(234, 179, 8, 0.5);
+}
+
+@keyframes signalPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+.admin-camera__signal-heading {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.admin-camera__signal-subtext {
+  font-size: 0.85rem;
+  color: #a1a1aa;
+  margin: 0;
+}
+
+.admin-camera__signal-activity-box {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.85rem;
+  text-align: right;
+  min-width: 260px;
+}
+
+.admin-camera__signal-activity-box.is-empty {
+  color: #94a3b8;
+  font-size: 0.82rem;
+  text-align: right;
+}
+
+.admin-camera__activity-title {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #d4af37;
+  margin-bottom: 0.2rem;
+  font-weight: 600;
+}
+
+.admin-camera__activity-val {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #f8fafc;
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+  align-items: baseline;
+}
+
+.admin-camera__activity-age {
+  font-size: 0.78rem;
+  color: #38bdf8;
+  font-weight: 500;
+}
+
+.admin-camera__activity-event {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  margin-top: 0.15rem;
+}
+
+@media (max-width: 900px) {
+  .admin-camera__live-signal-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .admin-camera__signal-activity-box {
+    text-align: left;
+    width: 100%;
+  }
+  .admin-camera__activity-val {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-camera__mobile-container {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-camera__creds-grid,
+  .admin-camera__permanence-grid {
+    grid-template-columns: 1fr;
+  }
+}

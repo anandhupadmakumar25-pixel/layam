@@ -6,6 +6,7 @@ import {
   updateAdministrator,
   activateAdministrator,
   deactivateAdministrator,
+  deleteAdministrator,
   resetAdministratorPassword,
   fetchAdministratorAuditLogs,
 } from '../../services/api.js'
@@ -17,6 +18,10 @@ const MODULE_OPTIONS = [
   { key: 'qr_codes', label: 'Event QR Codes', desc: 'Generate, regenerate, and toggle event QR codes' },
   { key: 'ai_recognition', label: 'AI Face Recognition', desc: 'Index event faces and manage AI engine settings' },
   { key: 'guest_activity', label: 'Guest Activity & Reports', desc: 'View guest activity analytics and export reports' },
+  { key: 'photo_sorter', label: 'AI Photo Sorter', desc: 'Local folder AI culling for blinks, duplicates, and blurry photos' },
+  { key: 'camera_ftp', label: 'Camera & Mobile Ingestion', desc: 'Live wireless FTP and mobile cable photo ingestion' },
+  { key: 'customer_feedback', label: 'Customer Feedback & Reviews', desc: 'Manage customer sentiments, email campaigns, and Google review conversions' },
+  { key: 'album_favorites', label: 'Album Selections & Favorites', desc: 'Review client favorited photos and export Lightroom lists' },
 ]
 
 function AdminAdministrators() {
@@ -223,6 +228,24 @@ function AdminAdministrators() {
     }
   }
 
+  // Delete Administrator
+  const handleDeleteAdmin = async (admin) => {
+    if (admin.id === currentUser?.id) {
+      alert('You cannot delete your own administrator account.')
+      return
+    }
+    if (!window.confirm(`Are you sure you want to permanently delete administrator "${admin.username}"? This action cannot be undone.`)) {
+      return
+    }
+    try {
+      await deleteAdministrator(admin.id)
+      showNotification(`Administrator "${admin.username}" deleted successfully.`)
+      loadAdmins()
+    } catch (err) {
+      setError(err.message || 'Failed to delete administrator.')
+    }
+  }
+
   // Reset Password Handlers
   const openResetModal = (admin) => {
     setResettingAdmin(admin)
@@ -380,12 +403,21 @@ function AdminAdministrators() {
                           </button>
                           <button
                             type="button"
-                            className={`admin-users__action-btn ${adm.is_active ? 'is-danger' : 'is-success'}`}
+                            className={`admin-users__action-btn ${adm.is_active ? 'is-warning' : 'is-success'}`}
                             onClick={() => handleToggleActivate(adm)}
                             disabled={isSelf}
                             title={isSelf ? 'Cannot deactivate your own account' : ''}
                           >
                             {adm.is_active ? 'Deactivate' : 'Activate'}
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-users__action-btn is-danger"
+                            onClick={() => handleDeleteAdmin(adm)}
+                            disabled={isSelf}
+                            title={isSelf ? 'Cannot delete your own account' : 'Delete administrator permanently'}
+                          >
+                            Delete
                           </button>
                         </div>
                       </td>

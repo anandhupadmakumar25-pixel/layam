@@ -23,11 +23,19 @@ function EventCard({ event, onSelect }) {
     >
       <div className="event-card__media">
         <img
-          src={event.coverImage}
+          src={
+            event.coverImage ||
+            'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85'
+          }
           alt={displayName}
           className="event-card__img"
           loading="lazy"
           decoding="async"
+          onError={(e) => {
+            e.currentTarget.onerror = null
+            e.currentTarget.src =
+              'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85'
+          }}
         />
         <div className="event-card__overlay">
           <div className="event-card__overlay-content">

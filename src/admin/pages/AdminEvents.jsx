@@ -7,6 +7,7 @@ import {
   createEvent,
   deleteEvent,
   fetchEvents,
+  toggleEventGuestAccess,
   updateEvent,
   uploadCoverImageToCloud,
 } from '../../services/api.js'
@@ -23,6 +24,10 @@ const EMPTY_FORM = {
   cover_image: '',
   photo_count: 0,
   status: 'Active',
+  guest_access_blocked: false,
+  auto_expiry_enabled: false,
+  guest_access_expires_at: '',
+  guest_registration_mandatory: false,
 }
 
 function AdminEvents() {
@@ -87,6 +92,12 @@ function AdminEvents() {
       cover_image: event.cover_image || '',
       photo_count: event.photo_count ?? 0,
       status: event.status || 'Upcoming',
+      guest_access_blocked: Boolean(event.guest_access_blocked),
+      auto_expiry_enabled: Boolean(event.auto_expiry_enabled),
+      guest_access_expires_at: event.guest_access_expires_at
+        ? event.guest_access_expires_at.slice(0, 16)
+        : '',
+      guest_registration_mandatory: Boolean(event.guest_registration_mandatory),
     })
     setApiError('')
     setFieldErrors({})
@@ -201,12 +212,19 @@ function AdminEvents() {
     setSubmitting(true)
 
     try {
+      const payload = {
+        ...formData,
+        guest_access_expires_at:
+          formData.auto_expiry_enabled && formData.guest_access_expires_at
+            ? formData.guest_access_expires_at
+            : null,
+      }
       if (editingId) {
-        const updated = await updateEvent(editingId, formData)
+        const updated = await updateEvent(editingId, payload)
         setEvents((prev) => prev.map((ev) => (ev.id === editingId ? updated : ev)))
         setFeedbackBanner(`Updated event "${updated.name}" in database.`)
       } else {
-        const created = await createEvent(formData)
+        const created = await createEvent(payload)
         setEvents((prev) => [created, ...prev])
         setFeedbackBanner(`Created "${created.name}". Live QR pass generated and AI face indexing initialized!`)
         closeForm()
@@ -241,6 +259,25 @@ function AdminEvents() {
       }
     } catch (err) {
       setApiError(err.message || 'Unable to delete event.')
+    }
+  }
+
+  const handleToggleGuestAccess = async (event) => {
+    try {
+      const res = await toggleEventGuestAccess(event.id)
+      const isBlocked = res.guest_access_blocked
+      setFeedbackBanner(
+        `Guest access for "${event.name}" is now ${
+          isBlocked ? '🚫 BLOCKED (Guests cannot view or search photos)' : '🟢 ACTIVE (Guests can scan & view)'
+        }.`
+      )
+      setEvents((prev) =>
+        prev.map((e) =>
+          e.id === event.id ? { ...e, ...(res.event || {}), guest_access_blocked: isBlocked } : e
+        )
+      )
+    } catch (err) {
+      setApiError(err.message || 'Unable to update guest access.')
     }
   }
 
@@ -569,6 +606,138 @@ function AdminEvents() {
               {renderFieldError('description')}
             </div>
 
+            {/* Guest Access & Auto-Expiry Controls */}
+            <div className="admin-form-section admin-form-section--highlight">
+              <h4 className="admin-form-section__title">🛡️ Guest QR Access &amp; Auto-Expiry Controls</h4>
+              <p className="admin-form-section__desc">
+                Control whether guests scanning the QR code can access and search the photo gallery, or set an automated expiry schedule.
+              </p>
+
+              <div className="admin-form-checkboxes">
+                <label className="admin-form-checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="guest_access_blocked"
+                    checked={formData.guest_access_blocked}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, guest_access_blocked: e.target.checked }))
+                    }
+                  />
+                  <span>
+                    <strong>Block Guest Access</strong> — Restrict guests from viewing/searching photos (archival / internal review mode).
+                  </span>
+                </label>
+
+                <label className="admin-form-checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="auto_expiry_enabled"
+                    checked={formData.auto_expiry_enabled}
+                    onChange={(e) => {
+                      const checked = e.target.checked
+                      setFormData((prev) => {
+                        let expiresAt = prev.guest_access_expires_at
+                        if (checked && !expiresAt) {
+                          const base = prev.event_date ? new Date(prev.event_date) : new Date()
+                          base.setDate(base.getDate() + 14)
+                          expiresAt = base.toISOString().slice(0, 16)
+                        }
+                        return {
+                          ...prev,
+                          auto_expiry_enabled: checked,
+                          guest_access_expires_at: expiresAt,
+                        }
+                      })
+                    }}
+                  />
+                  <span>
+                    <strong>Enable Auto-Expiry for Guest Access</strong> — Automatically conclude guest access after a set time.
+                  </span>
+                </label>
+
+                <label className="admin-form-checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="guest_registration_mandatory"
+                    checked={formData.guest_registration_mandatory}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        guest_registration_mandatory: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>
+                    <strong>Mandatory Guest Registration</strong> — Require guests to enter their Name &amp; Email before photo matching (if unchecked, registration is optional for email alerts).
+                  </span>
+                </label>
+              </div>
+
+              {formData.auto_expiry_enabled && (
+                <div className="admin-form-expiry-config">
+                  <label htmlFor="ev-guest-expires">Guest Access Concludes On:</label>
+                  <div className="admin-form-expiry-inputs">
+                    <input
+                      id="ev-guest-expires"
+                      name="guest_access_expires_at"
+                      type="datetime-local"
+                      value={formData.guest_access_expires_at || ''}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          guest_access_expires_at: e.target.value,
+                        }))
+                      }
+                    />
+                    <div className="admin-form-expiry-presets">
+                      <button
+                        type="button"
+                        className="btn-preset"
+                        onClick={() => {
+                          const d = new Date(formData.event_date || new Date())
+                          d.setDate(d.getDate() + 7)
+                          setFormData((prev) => ({
+                            ...prev,
+                            guest_access_expires_at: d.toISOString().slice(0, 16),
+                          }))
+                        }}
+                      >
+                        +7 Days
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-preset"
+                        onClick={() => {
+                          const d = new Date(formData.event_date || new Date())
+                          d.setDate(d.getDate() + 14)
+                          setFormData((prev) => ({
+                            ...prev,
+                            guest_access_expires_at: d.toISOString().slice(0, 16),
+                          }))
+                        }}
+                      >
+                        +14 Days
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-preset"
+                        onClick={() => {
+                          const d = new Date(formData.event_date || new Date())
+                          d.setDate(d.getDate() + 30)
+                          setFormData((prev) => ({
+                            ...prev,
+                            guest_access_expires_at: d.toISOString().slice(0, 16),
+                          }))
+                        }}
+                      >
+                        +30 Days (1 Month)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="admin-event-form__actions">
               <button type="button" className="btn btn-outline" onClick={closeForm}>
                 Cancel
@@ -621,6 +790,7 @@ function AdminEvents() {
           onView={setViewingEvent}
           onEdit={openEditForm}
           onDelete={handleDelete}
+          onToggleGuestAccess={handleToggleGuestAccess}
         />
       )}
 
@@ -630,7 +800,18 @@ function AdminEvents() {
           <div className="admin-event-modal__backdrop" onClick={() => setViewingEvent(null)} />
           <div className="admin-event-modal__dialog">
             <div className="admin-event-modal__media">
-              <img src={viewingEvent.cover_image} alt={viewingEvent.name} />
+              <img
+                src={
+                  viewingEvent.cover_image ||
+                  'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85'
+                }
+                alt={viewingEvent.name}
+                onError={(e) => {
+                  e.currentTarget.onerror = null
+                  e.currentTarget.src =
+                    'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85'
+                }}
+              />
               <span
                 className={`admin-event-status status--${(
                   viewingEvent.status || 'upcoming'

@@ -4,6 +4,7 @@ import GuestSelfieCapture from '../components/GuestSelfieCapture.jsx'
 import GuestMatchingResults from '../components/GuestMatchingResults.jsx'
 import {
   fetchGuestMatchedResults,
+  restoreGuestSession,
   submitGuestConsent,
   submitGuestSelfieForMatching,
   verifyGuestQrToken,
@@ -39,6 +40,27 @@ function GuestEntry() {
   const [guardianChecked, setGuardianChecked] = useState(false)
   const [consentSubmitting, setConsentSubmitting] = useState(false)
   const [consentError, setConsentError] = useState('')
+  const [formErrorField, setFormErrorField] = useState('')
+  const [showPolicyDetails, setShowPolicyDetails] = useState(false)
+
+  // Guest Registration details (Name, Email, optional Phone) for live photo alerts
+  const [guestDetails, setGuestDetails] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = JSON.parse(
+          window.localStorage.getItem('smart_studio_guest_profile') || '{}'
+        )
+        return {
+          name: saved.name || '',
+          email: saved.email || '',
+          phone: saved.phone || '',
+        }
+      } catch {
+        // fallback
+      }
+    }
+    return { name: '', email: '', phone: '' }
+  })
 
   // Selfie matching state (session authentication uses HttpOnly cookie only — no raw token in React state)
   const [matchLoading, setMatchLoading] = useState(false)
@@ -64,7 +86,6 @@ function GuestEntry() {
       setLoading(true)
       setErrorState(null)
       setVerification(null)
-      setStep('consent')
       setConsentChecked(false)
       setConsentPathway('')
       setGuardianChecked(false)
@@ -84,15 +105,51 @@ function GuestEntry() {
 
       try {
         const data = await verifyGuestQrToken(token)
+        if (!isMounted) return
+        setVerification(data)
+
+        // Check A: Does the guest already have an active gallery session on this device?
+        try {
+          const resultsData = await fetchGuestMatchedResults(token)
+          if (isMounted && resultsData && Array.isArray(resultsData.results)) {
+            setMatchData(resultsData)
+            setStep('results')
+            setLoading(false)
+            return
+          }
+        } catch {
+          // No active session cookie, proceed to registered profile check
+        }
+
+        // Check B: Did this guest previously register for this event? Auto-restore gallery
+        const savedEmail = guestDetails.email
+        if (savedEmail) {
+          try {
+            const restored = await restoreGuestSession(token, savedEmail)
+            if (isMounted && restored && Array.isArray(restored.results)) {
+              setMatchData(restored)
+              setStep('results')
+              setLoading(false)
+              return
+            }
+          } catch {
+            // Not yet registered for this specific event
+          }
+        }
+
+        // Check C: New guest -> display consent and registration screen
         if (isMounted) {
-          setVerification(data)
+          setStep('consent')
+          setLoading(false)
         }
       } catch (err) {
         if (isMounted) {
           const code = err.payload?.code || 'invalid_token'
           let title = 'Invalid QR Code'
-          if (code === 'qr_deactivated') {
-            title = 'This QR Code Has Been Deactivated'
+          if (code === 'guest_access_blocked' || code === 'qr_deactivated') {
+            title = 'Guest Photo Access Concluded'
+          } else if (code === 'guest_access_expired' || code === 'qr_expired') {
+            title = 'Guest Viewing Window Has Concluded'
           } else if (code === 'qr_revoked') {
             title = 'QR Code Replaced by Organizer'
           } else if (code === 'event_unavailable') {
@@ -103,7 +160,7 @@ function GuestEntry() {
             title,
             detail:
               err.message ||
-              'This QR code is not valid or has been deactivated by the studio administrator.',
+              'This QR code is not valid or guest access has been concluded by the studio administrator.',
           })
         }
       } finally {
@@ -124,17 +181,56 @@ function GuestEntry() {
   const isRecognitionAvailable = Boolean(recognitionInfo?.available)
   const sessionTtlMinutes = recognitionInfo?.session_ttl_minutes ?? 60
 
+  const isRegistrationMandatory = Boolean(eventInfo?.guest_registration_mandatory)
+
   const handleAcceptConsent = async (e) => {
     e.preventDefault()
-    if (
-      !consentChecked ||
-      !guardianChecked ||
-      (consentPathway !== 'adult_self' && consentPathway !== 'guardian_minor') ||
-      consentSubmitting
-    ) {
+    if (consentSubmitting) return
+
+    // 1. Consent Pathway Validation
+    if (!consentPathway || (consentPathway !== 'adult_self' && consentPathway !== 'guardian_minor')) {
+      setConsentError('Please select Step 1: whether you are an Adult Guest (18+) or a Parent/Guardian.')
+      setFormErrorField('pathway')
+      document.getElementById('consent-pathway-group')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
 
+    if (consentPathway === 'guardian_minor' && !guardianChecked) {
+      setConsentError('Please confirm the parental/guardian biometric consent authorization box.')
+      setFormErrorField('guardian')
+      document.getElementById('guardian-consent-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+
+    // 2. Explicit Biometric Consent Checkbox
+    if (!consentChecked) {
+      setConsentError('Please tick Step 2: explicit consent for AI biometric face matching to continue.')
+      setFormErrorField('consent_box')
+      document.getElementById('biometric-consent-row')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+
+    // 3. Mandatory Registration Validation
+    if (isRegistrationMandatory) {
+      if (!guestDetails.name.trim()) {
+        setConsentError('Guest registration is mandatory for this event. Please enter your Full Name.')
+        setFormErrorField('name')
+        const el = document.getElementById('guest-name-input')
+        el?.focus()
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        return
+      }
+      if (!guestDetails.email.trim() || !guestDetails.email.includes('@')) {
+        setConsentError('Guest registration is mandatory for this event. Please enter a valid Email Address.')
+        setFormErrorField('email')
+        const el = document.getElementById('guest-email-input')
+        el?.focus()
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        return
+      }
+    }
+
+    setFormErrorField('')
     setConsentSubmitting(true)
     setConsentError('')
     try {
@@ -144,6 +240,22 @@ function GuestEntry() {
         ageOrGuardianConfirmed: true,
         consentNoticeVersion: verification?.consent_notice_version || '2026.01-DPDP-v2',
       })
+
+      // Check if this guest is already registered with face embeddings for this event
+      if (guestDetails.email) {
+        try {
+          const restored = await restoreGuestSession(token, guestDetails.email)
+          if (restored && Array.isArray(restored.results)) {
+            setMatchData(restored)
+            setStep('results')
+            setConsentSubmitting(false)
+            return
+          }
+        } catch {
+          // New guest -> proceed to selfie capture
+        }
+      }
+
       setStep('capture')
     } catch (err) {
       setConsentError(
@@ -179,7 +291,17 @@ function GuestEntry() {
     setMatchLoading(true)
     setMatchError('')
     try {
-      const res = await submitGuestSelfieForMatching(token, selfieFile)
+      const res = await submitGuestSelfieForMatching(token, selfieFile, guestDetails)
+      if (typeof window !== 'undefined' && guestDetails.email) {
+        try {
+          window.localStorage.setItem(
+            'smart_studio_guest_profile',
+            JSON.stringify(guestDetails)
+          )
+        } catch {
+          // ignore localStorage error
+        }
+      }
       setMatchData(res)
       setStep('results')
     } catch (err) {
@@ -236,6 +358,7 @@ function GuestEntry() {
             />
           </Link>
         </div>
+
         {loading ? (
           <div className="guest-entry-card guest-entry-card--loading fade-up">
             <span className="section-eyebrow">Layam Wedding Cinemas Guest Concierge</span>
@@ -362,51 +485,94 @@ function GuestEntry() {
 
                 <div className="guest-entry__consent-box">
                   <span className="guest-entry__consent-eyebrow">
-                    Biometric Privacy &amp; Data Protection Notice (
-                    {verification?.consent_notice_version || '2026.01-DPDP-v1'})
+                    Biometric Privacy &amp; Data Protection ({verification?.consent_notice_version || '2026.01-DPDP-v2'})
                   </span>
-                  <h3>How Your Selfie Is Used &amp; Protected</h3>
-                  <p>
-                    Before you decide whether to continue, please read how Layam Wedding Cinemas processes
-                    your reference selfie:
-                  </p>
+                  <h3>How Your Selfie Is Protected</h3>
 
-                  <ul className="guest-entry__privacy-list">
-                    <li>
-                      <strong>Why we ask for a selfie:</strong> Event photographs are kept private
-                      so strangers cannot browse the full gallery. Your selfie is used solely to
-                      locate photographs from <strong>{eventInfo?.name}</strong> in which you may
-                      appear.
-                    </li>
-                    <li>
-                      <strong>What biometric data is generated:</strong> Our AI engine detects your
-                      face in memory and computes a temporary numerical facial feature vector (128-D
-                      embedding) to compare strictly against indexed photographs from this event.
-                    </li>
-                    <li>
-                      <strong>Your selfie &amp; embedding are never stored:</strong> Your uploaded
-                      selfie and temporary guest face embedding are processed in memory only and
-                      <strong> immediately discarded</strong> as soon as matching finishes. They are
-                      never saved to disk or cloud storage.
-                    </li>
-                    <li>
-                      <strong>Session &amp; audit retention:</strong> An encrypted session reference
-                      and your consent record are retained for up to{' '}
-                      <strong>{sessionTtlMinutes} minutes</strong> for your active preview session
-                      (and minimal non-biometric audit logs are retained per studio policy).
-                    </li>
-                    <li>
-                      <strong>Right to decline or request deletion:</strong> Participation is
-                      completely voluntary. You may decline below at any time, or contact our
-                      studio privacy desk via our <Link to="/contact">Contact Page</Link> regarding
-                      privacy or deletion requests.
-                    </li>
-                  </ul>
+                  {/* Condensed Luxury Highlights — Easy for guests to quickly scan */}
+                  <div className="guest-entry__privacy-highlights">
+                    <div className="guest-privacy-item">
+                      <span className="guest-privacy-icon">🔒</span>
+                      <div className="guest-privacy-text">
+                        <strong>Private &amp; Confidential</strong>
+                        <span>Only photographs containing your face will be shown to you.</span>
+                      </div>
+                    </div>
+                    <div className="guest-privacy-item">
+                      <span className="guest-privacy-icon">⚡</span>
+                      <div className="guest-privacy-text">
+                        <strong>Instant In-Memory Match</strong>
+                        <span>Our AI analyzes facial features in real-time to find your event portraits.</span>
+                      </div>
+                    </div>
+                    <div className="guest-privacy-item">
+                      <span className="guest-privacy-icon">🛡️</span>
+                      <div className="guest-privacy-text">
+                        <strong>Zero Disk Storage</strong>
+                        <span>Your reference selfie is never saved to disk and is immediately discarded.</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Expandable Accordion for Complete DPDP Notice */}
+                  <div className="guest-entry__policy-accordion">
+                    <button
+                      type="button"
+                      className="guest-entry__policy-toggle-btn"
+                      onClick={() => setShowPolicyDetails((prev) => !prev)}
+                      aria-expanded={showPolicyDetails}
+                    >
+                      <span>
+                        {showPolicyDetails
+                          ? '▴ Hide Detailed Legal & Biometric Policy'
+                          : '▾ Read Complete DPDP & Biometric Processing Notice'}
+                      </span>
+                    </button>
+
+                    {showPolicyDetails && (
+                      <div className="guest-entry__policy-full-content">
+                        <ul className="guest-entry__privacy-list">
+                          <li>
+                            <strong>Why we ask for a selfie:</strong> Event photographs are kept private
+                            so strangers cannot browse the full gallery. Your selfie is used solely to
+                            locate photographs from <strong>{eventInfo?.name}</strong> in which you may
+                            appear.
+                          </li>
+                          <li>
+                            <strong>What biometric data is generated:</strong> Our AI engine detects your
+                            face in memory and computes a temporary numerical facial feature vector (128-D
+                            embedding) to compare strictly against indexed photographs from this event.
+                          </li>
+                          <li>
+                            <strong>Your selfie &amp; embedding are never stored:</strong> Your uploaded
+                            selfie and temporary guest face embedding are processed in memory only and
+                            <strong> immediately discarded</strong> as soon as matching finishes. They are
+                            never saved to disk or cloud storage.
+                          </li>
+                          <li>
+                            <strong>Session &amp; audit retention:</strong> An encrypted session reference
+                            and your consent record are retained for up to{' '}
+                            <strong>{sessionTtlMinutes} minutes</strong> for your active preview session
+                            (and minimal non-biometric audit logs are retained per studio policy).
+                          </li>
+                          <li>
+                            <strong>Right to decline or request deletion:</strong> Participation is
+                            completely voluntary. You may decline below at any time, or contact our
+                            studio privacy desk via our <Link to="/contact">Contact Page</Link> regarding
+                            privacy or deletion requests.
+                          </li>
+                        </ul>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Explicit Consent Pathway Selection & Unchecked Checkboxes */}
                   <div className="guest-entry__checkbox-stack">
                     <div
-                      className="guest-entry__pathway-group"
+                      id="consent-pathway-group"
+                      className={`guest-entry__pathway-group ${
+                        formErrorField === 'pathway' ? 'guest-entry__pathway-group--error' : ''
+                      }`}
                       role="radiogroup"
                       aria-label="Select Adult or Parent/Guardian Consent Pathway"
                     >
@@ -423,6 +589,7 @@ function GuestEntry() {
                           onChange={() => {
                             setConsentPathway('adult_self')
                             setGuardianChecked(true)
+                            if (formErrorField === 'pathway') setFormErrorField('')
                           }}
                         />
                         <span>
@@ -440,6 +607,7 @@ function GuestEntry() {
                           onChange={() => {
                             setConsentPathway('guardian_minor')
                             setGuardianChecked(false)
+                            if (formErrorField === 'pathway') setFormErrorField('')
                           }}
                         />
                         <span>
@@ -450,7 +618,12 @@ function GuestEntry() {
                     </div>
 
                     {consentPathway === 'guardian_minor' && (
-                      <div className="guest-entry__guardian-notice">
+                      <div
+                        id="guardian-consent-box"
+                        className={`guest-entry__guardian-notice ${
+                          formErrorField === 'guardian' ? 'guest-entry__guardian-notice--error' : ''
+                        }`}
+                      >
                         <strong>Important Notice on Guardian Consent:</strong> Selecting this option
                         records your self-attestation only; this form does not independently verify
                         legal guardian identity. Verifyable guardian consent procedures require legal
@@ -459,7 +632,10 @@ function GuestEntry() {
                           <input
                             type="checkbox"
                             checked={guardianChecked}
-                            onChange={(e) => setGuardianChecked(e.target.checked)}
+                            onChange={(e) => {
+                              setGuardianChecked(e.target.checked)
+                              if (formErrorField === 'guardian') setFormErrorField('')
+                            }}
                           />
                           <span>
                             I confirm that I am the lawful parent or legal guardian authorized to
@@ -473,11 +649,19 @@ function GuestEntry() {
                       2. Explicit Biometric Processing Consent (Required):
                     </span>
 
-                    <label className="guest-entry__checkbox-row">
+                    <label
+                      id="biometric-consent-row"
+                      className={`guest-entry__checkbox-row ${
+                        formErrorField === 'consent_box' ? 'guest-entry__checkbox-row--error' : ''
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={consentChecked}
-                        onChange={(e) => setConsentChecked(e.target.checked)}
+                        onChange={(e) => {
+                          setConsentChecked(e.target.checked)
+                          if (formErrorField === 'consent_box') setFormErrorField('')
+                        }}
                       />
                       <span>
                         I have read the Privacy Notice and <strong>explicitly consent</strong> to
@@ -485,8 +669,101 @@ function GuestEntry() {
                         my photographs from <strong>{eventInfo?.name}</strong>.
                       </span>
                     </label>
+
+                    <span
+                      className="guest-entry__pathway-title"
+                      style={{ marginTop: '1.35rem' }}
+                    >
+                      {isRegistrationMandatory
+                        ? '3. Guest Registration (Required by Event Host *):'
+                        : '3. Register for Live Photo Updates (Optional):'}
+                    </span>
+                    <p className="guest-entry__reg-hint">
+                      {isRegistrationMandatory
+                        ? `The host of ${eventInfo?.name || 'this event'} requires guest registration to access the private gallery and send real-time portrait updates.`
+                        : 'Register to receive an automated notification whenever new photographs of you are uploaded by our photography team.'}
+                    </p>
+
+                    <div className="guest-entry__reg-grid">
+                      <div className="guest-entry__reg-field">
+                        <label htmlFor="guest-name-input">
+                          Your Full Name {isRegistrationMandatory ? '*' : ''}
+                        </label>
+                        <input
+                          id="guest-name-input"
+                          type="text"
+                          required={isRegistrationMandatory}
+                          placeholder="e.g. Priya Sharma"
+                          value={guestDetails.name}
+                          onChange={(e) => {
+                            setGuestDetails((prev) => ({
+                              ...prev,
+                              name: e.target.value,
+                            }))
+                            if (formErrorField === 'name') setFormErrorField('')
+                          }}
+                          className={`guest-entry__reg-input ${
+                            formErrorField === 'name' ? 'guest-entry__reg-input--error' : ''
+                          }`}
+                        />
+                        {formErrorField === 'name' && (
+                          <span className="guest-entry__field-error-text">
+                            ⚠️ Please enter your Full Name to proceed.
+                          </span>
+                        )}
+                      </div>
+                      <div className="guest-entry__reg-field">
+                        <label htmlFor="guest-email-input">
+                          Email Address {isRegistrationMandatory ? '*' : ''}
+                        </label>
+                        <input
+                          id="guest-email-input"
+                          type="email"
+                          required={isRegistrationMandatory}
+                          placeholder="e.g. priya@gmail.com"
+                          value={guestDetails.email}
+                          onChange={(e) => {
+                            setGuestDetails((prev) => ({
+                              ...prev,
+                              email: e.target.value,
+                            }))
+                            if (formErrorField === 'email') setFormErrorField('')
+                          }}
+                          className={`guest-entry__reg-input ${
+                            formErrorField === 'email' ? 'guest-entry__reg-input--error' : ''
+                          }`}
+                        />
+                        {formErrorField === 'email' && (
+                          <span className="guest-entry__field-error-text">
+                            ⚠️ Please enter a valid Email Address to proceed.
+                          </span>
+                        )}
+                      </div>
+                      <div className="guest-entry__reg-field">
+                        <label htmlFor="guest-phone-input">WhatsApp / Mobile (Optional)</label>
+                        <input
+                          id="guest-phone-input"
+                          type="tel"
+                          placeholder="e.g. +91 98765 43210"
+                          value={guestDetails.phone}
+                          onChange={(e) =>
+                            setGuestDetails((prev) => ({
+                              ...prev,
+                              phone: e.target.value,
+                            }))
+                          }
+                          className="guest-entry__reg-input"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
+
+                {consentError && (
+                  <div className="guest-entry__inline-error guest-entry__inline-error--action" role="alert">
+                    ⚠️ {consentError}
+                  </div>
+                )}
 
                 <div className="guest-entry__actions">
                   <button
@@ -500,12 +777,7 @@ function GuestEntry() {
                   <button
                     type="submit"
                     className="btn btn-primary"
-                    disabled={
-                      !consentChecked ||
-                      !guardianChecked ||
-                      (consentPathway !== 'adult_self' && consentPathway !== 'guardian_minor') ||
-                      consentSubmitting
-                    }
+                    disabled={consentSubmitting}
                   >
                     {consentSubmitting
                       ? 'Recording Consent...'

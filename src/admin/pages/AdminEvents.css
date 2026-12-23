@@ -485,3 +485,107 @@
   }
 }
 
+/* Guest Access & Auto-Expiry Section */
+.admin-form-section--highlight {
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: rgba(197, 168, 128, 0.05);
+  border: 1px solid rgba(197, 168, 128, 0.25);
+  border-radius: 8px;
+}
+
+.admin-form-section__title {
+  margin: 0 0 0.35rem 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #c5a880;
+  letter-spacing: 0.02em;
+}
+
+.admin-form-section__desc {
+  margin: 0 0 1rem 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.admin-form-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-form-checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.admin-form-checkbox-label input[type="checkbox"] {
+  margin-top: 0.2rem;
+  width: 16px;
+  height: 16px;
+  accent-color: #c5a880;
+  cursor: pointer;
+}
+
+.admin-form-expiry-config {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed rgba(197, 168, 128, 0.2);
+}
+
+.admin-form-expiry-config label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 0.45rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.admin-form-expiry-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-form-expiry-inputs input[type="datetime-local"] {
+  padding: 0.45rem 0.75rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.admin-form-expiry-presets {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.btn-preset {
+  padding: 0.35rem 0.65rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-preset:hover {
+  background: rgba(197, 168, 128, 0.2);
+  border-color: #c5a880;
+  color: #fff;
+}
+

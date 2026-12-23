@@ -25,6 +25,9 @@ function PhotoGrid({
   page,
   totalPages,
   onPageChange,
+  selectable = false,
+  selectedPhotoIds = [],
+  onToggleSelectPhoto,
 }) {
   if (loading) {
     return (
@@ -49,27 +52,46 @@ function PhotoGrid({
   return (
     <div className="photo-grid-section">
       <div className="photo-grid">
-        {photos.map((photo) => (
-          <article key={photo.id} className="photo-grid-card">
-            <div
-              className="photo-grid-card__media"
-              onClick={() => onSelectPhoto && onSelectPhoto(photo)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  onSelectPhoto && onSelectPhoto(photo)
-                }
-              }}
+        {photos.map((photo) => {
+          const isSelected = selectable && selectedPhotoIds.includes(photo.id)
+          return (
+            <article
+              key={photo.id}
+              className={`photo-grid-card ${isSelected ? 'is-selected' : ''}`}
             >
-              <img
-                src={photo.thumbnail_url || photo.image_url}
-                alt={photo.original_filename}
-                loading="lazy"
-              />
-              <span className="photo-grid-card__zoom">Inspect</span>
-            </div>
+              <div
+                className="photo-grid-card__media"
+                onClick={() => onSelectPhoto && onSelectPhoto(photo)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onSelectPhoto && onSelectPhoto(photo)
+                  }
+                }}
+              >
+                {selectable && (
+                  <label
+                    className="photo-grid-card__select-box"
+                    onClick={(e) => e.stopPropagation()}
+                    title={isSelected ? 'Deselect photo' : 'Select photo to shift'}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => onToggleSelectPhoto && onToggleSelectPhoto(photo.id)}
+                    />
+                    <span className="photo-grid-card__select-custom" />
+                  </label>
+                )}
+                <img
+                  src={photo.thumbnail_url || photo.image_url}
+                  alt={photo.original_filename}
+                  loading="lazy"
+                />
+                <span className="photo-grid-card__zoom">Inspect</span>
+              </div>
 
             <div className="photo-grid-card__body">
               <strong className="photo-grid-card__filename" title={photo.original_filename}>
@@ -104,7 +126,8 @@ function PhotoGrid({
               </div>
             </div>
           </article>
-        ))}
+          )
+        })}
       </div>
 
       {totalPages > 1 && (

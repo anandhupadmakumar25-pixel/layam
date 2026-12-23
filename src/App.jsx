@@ -8,6 +8,7 @@ import About from './pages/About.jsx'
 import Services from './pages/Services.jsx'
 import FeaturedEvents from './pages/FeaturedEvents.jsx'
 import Contact from './pages/Contact.jsx'
+import CustomerFeedback from './pages/CustomerFeedback.jsx'
 import GuestEntry from './pages/GuestEntry.jsx'
 import AdminRoutes from './admin/AdminRoutes.jsx'
 import './App.css'
@@ -42,6 +43,8 @@ function App() {
           <Route path="/services" element={<Services />} />
           <Route path="/events" element={<FeaturedEvents />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/feedback" element={<CustomerFeedback />} />
+          <Route path="/review" element={<CustomerFeedback />} />
           <Route path="/guest/:token" element={<GuestEntry />} />
         </Route>
       </Routes>

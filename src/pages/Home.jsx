@@ -159,12 +159,12 @@ function Home() {
             muted
             playsInline
             preload="metadata"
-            poster="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80"
+            poster="/hero-bg.MP4"
           >
             <source src="/hero-bg.MP4" type="video/mp4" />
-            <source src="/hero-bg.mp4" type="video/mp4" />
+            <source src="/hero-bg.Mp4" type="video/mp4" />
             <img
-              src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80"
+              src="/hero-bg.MP4"
               alt="Luxury wedding celebration captured by Layam Wedding Cinemas"
               className="hero-banner__img"
             />

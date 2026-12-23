@@ -40,19 +40,8 @@ function GuestSelfieCapture({
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const fileInputRef = useRef(null)
-  const cameraShutterRef = useRef(null)
-
-  const isSafariOrIOS = typeof navigator !== 'undefined' && (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
-    /^((?!chrome|android).)*safari/i.test(navigator.userAgent)
-  )
-
-  const hasMediaDevices = typeof navigator !== 'undefined' &&
-    Boolean(navigator.mediaDevices?.getUserMedia)
 
   const [captureMode, setCaptureMode] = useState('camera') // 'camera' | 'upload'
-  const [facingMode, setFacingMode] = useState('user') // 'user' (Front) | 'environment' (Back)
   const [cameraReady, setCameraReady] = useState(false)
   const [cameraStarting, setCameraStarting] = useState(false)
   const [cameraError, setCameraError] = useState('')
@@ -93,92 +82,66 @@ function GuestSelfieCapture({
     })
   }, [])
 
-  // Request camera stream (called via explicit user tap or mount in secure contexts)
-  const startCameraStream = useCallback(
-    async (requestedFacingMode) => {
-      const activeFacing =
-        requestedFacingMode === 'environment' || requestedFacingMode === 'user'
-          ? requestedFacingMode
-          : facingMode
+  const startCameraStream = useCallback(async () => {
+    setCameraError('')
+    setValidationError('')
 
-      setCameraError('')
-      setValidationError('')
-
-      if (
-        typeof navigator === 'undefined' ||
-        !navigator.mediaDevices ||
-        typeof navigator.mediaDevices.getUserMedia !== 'function'
-      ) {
-        setCameraError(
-          'Direct live streaming is restricted by Safari on local HTTP. Tap "Open Safari Camera" below to take your selfie.'
-        )
-        return
-      }
-
-      stopCameraStream()
-      setCameraStarting(true)
-
-      try {
-        let mediaStream
-        try {
-          mediaStream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: activeFacing },
-              width: { ideal: 1080 },
-              height: { ideal: 1080 },
-            },
-            audio: false,
-          })
-        } catch {
-          mediaStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: activeFacing },
-            audio: false,
-          })
-        }
-
-        streamRef.current = mediaStream
-        if (videoRef.current) {
-          videoRef.current.srcObject = mediaStream
-          await videoRef.current.play().catch(() => {})
-        }
-        setCameraReady(true)
-      } catch (err) {
-        const errName = err?.name || ''
-        if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-          setCameraError(
-            'Camera permission was not granted. Tap "Take Photo with Camera" below, or allow Camera access in your browser settings.'
-          )
-        } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
-          setCameraError(
-            'No camera was found on this device. Please upload a clear selfie photograph below.'
-          )
-        } else {
-          setCameraError(
-            'Live camera is unavailable on this connection. Tap "Take Photo with Camera" below to snap your photo.'
-          )
-        }
-      } finally {
-        setCameraStarting(false)
-      }
-    },
-    [facingMode, stopCameraStream]
-  )
-
-  const handleToggleFacingMode = () => {
-    const nextFacing = facingMode === 'user' ? 'environment' : 'user'
-    setFacingMode(nextFacing)
-    if (captureMode === 'camera' && !capturedFile && hasMediaDevices) {
-      startCameraStream(nextFacing)
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function'
+    ) {
+      setCameraError(
+        'Your browser or device does not support direct camera access. Please use the photo upload option below.'
+      )
+      setCaptureMode('upload')
+      return
     }
-  }
 
-  // On secure contexts, attempt auto-starting camera; on non-secure Safari, wait for user gesture or direct shutter
+    stopCameraStream()
+    setCameraStarting(true)
+
+    try {
+      const mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'user',
+          width: { ideal: 1080 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      })
+
+      streamRef.current = mediaStream
+      if (videoRef.current) {
+        videoRef.current.srcObject = mediaStream
+        await videoRef.current.play().catch(() => {})
+      }
+      setCameraReady(true)
+    } catch (err) {
+      const errName = err?.name || ''
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+        setCameraError(
+          'Camera permission was denied. You can allow camera access in your browser settings or upload a clear selfie from your device below.'
+        )
+      } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+        setCameraError(
+          'No camera was found on this device. Please upload a clear selfie photograph below.'
+        )
+      } else {
+        setCameraError(
+          'Camera is currently unavailable or in use by another application. You can upload a selfie photograph below.'
+        )
+      }
+      setCaptureMode('upload')
+    } finally {
+      setCameraStarting(false)
+    }
+  }, [stopCameraStream])
+
+  // Start camera when in 'camera' mode without a captured selfie; always stop on unmount/page hide
   useEffect(() => {
     if (captureMode === 'camera' && !capturedFile) {
-      // In secure contexts or localhost, auto-start stream
-      if (hasMediaDevices && typeof window !== 'undefined' && (window.isSecureContext || window.location.hostname === 'localhost')) {
-        startCameraStream()
-      }
+      startCameraStream()
     } else {
       stopCameraStream()
     }
@@ -186,16 +149,7 @@ function GuestSelfieCapture({
     return () => {
       stopCameraStream()
     }
-  }, [captureMode, capturedFile, hasMediaDevices, startCameraStream, stopCameraStream])
-
-  // Trigger the native Safari / iOS Camera viewfinder directly via capture="user"
-  const handleOpenNativeCamera = () => {
-    setCameraError('')
-    setValidationError('')
-    if (cameraShutterRef.current) {
-      cameraShutterRef.current.click()
-    }
-  }
+  }, [captureMode, capturedFile, startCameraStream, stopCameraStream])
 
   // Ensure camera tracks stop if the guest switches tabs or leaves the page
   useEffect(() => {
@@ -255,9 +209,6 @@ function GuestSelfieCapture({
         const objectUrl = window.URL.createObjectURL(selfieFile)
         setCapturedFile(selfieFile)
         setPreviewObjectUrl(objectUrl)
-        if (typeof window !== 'undefined') {
-          window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-        }
       },
       'image/jpeg',
       0.92
@@ -284,9 +235,6 @@ function GuestSelfieCapture({
     setValidationError('')
     setCapturedFile(file)
     setPreviewObjectUrl(objectUrl)
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-    }
   }
 
   const handleRetake = () => {
@@ -311,22 +259,14 @@ function GuestSelfieCapture({
 
   return (
     <div className="guest-selfie-capture fade-up">
-      <div
-        className={`guest-selfie-capture__header ${
-          capturedFile ? 'guest-selfie-capture__header--compact' : ''
-        }`}
-      >
+      <div className="guest-selfie-capture__header">
         <span className="section-eyebrow">Step 2 of 3 &bull; Reference Selfie</span>
-        <h2 className="guest-selfie-capture__title">
-          {capturedFile ? 'Review Your Selfie' : 'Capture Your Reference Selfie'}
-        </h2>
-        {!capturedFile && (
-          <p className="guest-selfie-capture__subtitle">
-            Look directly at the camera in clear lighting with only your face in the frame. Your
-            selfie is analyzed in memory for <strong>{eventName}</strong> and discarded immediately
-            after matching.
-          </p>
-        )}
+        <h2 className="guest-selfie-capture__title">Capture Your Reference Selfie</h2>
+        <p className="guest-selfie-capture__subtitle">
+          Look directly at the camera in clear lighting with only your face in the frame. Your
+          selfie is analyzed in memory for <strong>{eventName}</strong> and discarded immediately
+          after matching.
+        </p>
       </div>
 
       {/* Mode Switcher */}
@@ -361,21 +301,10 @@ function GuestSelfieCapture({
         </div>
       )}
 
-      {/* Hidden Native Camera Shutter Input for iOS Safari / Mobile Browsers */}
-      <input
-        ref={cameraShutterRef}
-        id="guest-native-camera-input"
-        type="file"
-        accept="image/*"
-        capture={facingMode}
-        onChange={handleFileInputChange}
-        style={{ display: 'none' }}
-      />
-
       {/* 1. Captured Preview State */}
       {capturedFile && previewObjectUrl ? (
         <form onSubmit={handleSubmit} className="guest-selfie-capture__preview-panel">
-          <div className="guest-selfie-capture__viewport guest-selfie-capture__viewport--preview">
+          <div className="guest-selfie-capture__viewport">
             <img
               src={previewObjectUrl}
               alt="Captured guest selfie preview"
@@ -385,17 +314,10 @@ function GuestSelfieCapture({
           </div>
 
           <p className="guest-selfie-capture__privacy-note">
-            Nothing is uploaded until you tap <strong>Find My Photographs</strong> below.
+            Nothing is uploaded until you click <strong>Find My Photographs</strong> below.
           </p>
 
-          <div className="guest-selfie-capture__actions guest-selfie-capture__actions--preview">
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Finding Your Photographs...' : 'Find My Photographs'}
-            </button>
+          <div className="guest-selfie-capture__actions">
             <button
               type="button"
               className="btn btn-outline"
@@ -404,88 +326,31 @@ function GuestSelfieCapture({
             >
               Retake Selfie
             </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Finding Your Photographs...' : 'Find My Photographs'}
+            </button>
           </div>
         </form>
       ) : captureMode === 'camera' ? (
         /* 2. Live Camera Preview State */
         <div className="guest-selfie-capture__camera-panel">
-          <div className="guest-selfie-capture__camera-topbar">
-            <span className="guest-selfie-capture__camera-lens-label">
-              Active Lens: <strong>{facingMode === 'user' ? 'Front Camera' : 'Back Camera'}</strong>
-            </span>
-            <button
-              type="button"
-              className="guest-selfie-capture__switch-cam-btn"
-              onClick={handleToggleFacingMode}
-              disabled={cameraStarting || isSubmitting}
-              aria-label={
-                facingMode === 'user' ? 'Switch to Back Camera' : 'Switch to Front Camera'
-              }
-            >
-              🔄 {facingMode === 'user' ? 'Switch to Back Camera' : 'Switch to Front Camera'}
-            </button>
-          </div>
-
           <div className="guest-selfie-capture__viewport">
             <video
               ref={videoRef}
-              autoPlay
               playsInline
-              webkit-playsinline="true"
               muted
-              className={`guest-selfie-capture__video ${
-                facingMode === 'user' ? 'guest-selfie-capture__video--mirrored' : ''
-              }`}
-              style={{ display: cameraReady ? 'block' : 'none' }}
+              className="guest-selfie-capture__video"
             />
             <div className="guest-selfie-capture__oval-guide" aria-hidden="true" />
-            {cameraReady && (
-              <button
-                type="button"
-                className="guest-selfie-capture__floating-flip-btn"
-                onClick={handleToggleFacingMode}
-                disabled={cameraStarting}
-                title={facingMode === 'user' ? 'Switch to Back Camera' : 'Switch to Front Camera'}
-              >
-                🔄 {facingMode === 'user' ? 'Back Cam' : 'Front Cam'}
-              </button>
-            )}
-            {cameraStarting ? (
+            {cameraStarting && (
               <div className="guest-selfie-capture__overlay-msg">
-                Starting {facingMode === 'user' ? 'Front' : 'Back'} Camera...
+                Initializing camera preview...
               </div>
-            ) : !cameraReady ? (
-              <div className="guest-selfie-capture__standby-prompt">
-                <span className="guest-selfie-capture__standby-icon">📷</span>
-                <strong>Camera Access ({facingMode === 'user' ? 'Front' : 'Back'})</strong>
-                <p>Allow camera access or take a photo directly</p>
-                <div className="guest-selfie-capture__standby-btns">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={handleOpenNativeCamera}
-                  >
-                    📸 Open {facingMode === 'user' ? 'Front' : 'Back'} Camera
-                  </button>
-                  {hasMediaDevices && (
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      onClick={() => startCameraStream(facingMode)}
-                    >
-                      Allow Live Preview
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={handleToggleFacingMode}
-                  >
-                    🔄 Use {facingMode === 'user' ? 'Back' : 'Front'} Camera
-                  </button>
-                </div>
-              </div>
-            ) : null}
+            )}
           </div>
 
           <ul className="guest-selfie-capture__tips">
@@ -493,18 +358,6 @@ function GuestSelfieCapture({
             <li>Ensure only one person is visible in the frame</li>
             <li>Remove sunglasses or heavy face coverings</li>
           </ul>
-
-          <div className="guest-selfie-capture__safari-help">
-            <strong>💡 Camera Permission Guide:</strong>
-            <p>
-              When prompted by your browser, tap <strong>&ldquo;Allow&rdquo;</strong> to enable camera access.
-              {isSafariOrIOS && (
-                <span>
-                  {' '}If Safari previously blocked the camera: tap the <strong>aA</strong> icon in the address bar &gt; <strong>Website Settings</strong> &gt; set <strong>Camera</strong> to <strong>Allow</strong>.
-                </span>
-              )}
-            </p>
-          </div>
 
           <div className="guest-selfie-capture__actions">
             {onCancel && (
@@ -521,47 +374,20 @@ function GuestSelfieCapture({
             )}
             <button
               type="button"
-              className="btn btn-outline"
-              onClick={handleToggleFacingMode}
-              disabled={cameraStarting}
+              className="btn btn-primary"
+              onClick={handleCaptureFrame}
+              disabled={!cameraReady || cameraStarting}
             >
-              🔄 {facingMode === 'user' ? 'Back Camera' : 'Front Camera'}
+              Capture Selfie
             </button>
-            {cameraReady ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleCaptureFrame}
-              >
-                Capture Photo
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleOpenNativeCamera}
-              >
-                📸 Take Photo with Camera
-              </button>
-            )}
           </div>
         </div>
       ) : (
         /* 3. Fallback File Upload State */
         <div className="guest-selfie-capture__upload-panel">
-          <div className="guest-selfie-capture__upload-actions-top">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleOpenNativeCamera}
-            >
-              📸 Take Selfie with Camera
-            </button>
-          </div>
-
           <label htmlFor="guest-selfie-file-input" className="guest-selfie-capture__dropzone">
             <span className="guest-selfie-capture__dropzone-eyebrow">
-              Choose from Photo Library
+              Device Photo Upload Fallback
             </span>
             <strong>Select a Clear Solo Portrait</strong>
             <span>Supports JPEG, PNG, or WebP up to 10 MB</span>

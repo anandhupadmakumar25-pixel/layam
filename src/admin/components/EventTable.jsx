@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import './EventTable.css'
 
-function EventTable({ events, onOpenLiveHub, onView, onEdit, onDelete }) {
+function EventTable({ events, onOpenLiveHub, onView, onEdit, onDelete, onToggleGuestAccess }) {
   if (!events || events.length === 0) {
     return (
       <div className="admin-event-empty">
@@ -22,6 +22,7 @@ function EventTable({ events, onOpenLiveHub, onView, onEdit, onDelete }) {
             <th>Category</th>
             <th>Photographs</th>
             <th>Status</th>
+            <th>Guest Access</th>
             <th className="text-right">Actions</th>
           </tr>
         </thead>
@@ -37,6 +38,11 @@ function EventTable({ events, onOpenLiveHub, onView, onEdit, onDelete }) {
                     }
                     alt={event.name}
                     className="admin-event-table__thumb"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null
+                      e.currentTarget.src =
+                        'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80'
+                    }}
                   />
                   <div>
                     <strong className="admin-event-table__name">{event.name}</strong>
@@ -60,6 +66,31 @@ function EventTable({ events, onOpenLiveHub, onView, onEdit, onDelete }) {
                 >
                   {event.status}
                 </span>
+              </td>
+              <td data-label="Guest Access">
+                <button
+                  type="button"
+                  className={`admin-guest-access-toggle ${
+                    event.guest_access_blocked
+                      ? 'admin-guest-access-toggle--blocked'
+                      : 'admin-guest-access-toggle--active'
+                  }`}
+                  onClick={() => onToggleGuestAccess && onToggleGuestAccess(event)}
+                  title={
+                    event.guest_access_blocked
+                      ? 'Guest access is BLOCKED. Click to unblock.'
+                      : 'Guest access is ACTIVE. Click to block guests.'
+                  }
+                >
+                  <span
+                    className={`admin-guest-access-toggle__dot ${
+                      event.guest_access_blocked
+                        ? 'admin-guest-access-toggle__dot--red'
+                        : 'admin-guest-access-toggle__dot--green'
+                    }`}
+                  />
+                  <span>{event.guest_access_blocked ? '🚫 Blocked' : '🟢 Active'}</span>
+                </button>
               </td>
               <td data-label="Actions" className="text-right">
                 <div className="admin-event-table__actions">

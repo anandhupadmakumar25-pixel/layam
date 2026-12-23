@@ -135,6 +135,81 @@
 }
 
 
+/* Selected state for Super Admin photo shifting */
+.photo-grid-card.is-selected {
+  border-color: #c5a059;
+  box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.45), var(--shadow-soft);
+}
+
+.photo-grid-card__select-box {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: rgba(18, 18, 18, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: all 0.2s ease;
+}
+
+.photo-grid-card:hover .photo-grid-card__select-box,
+.photo-grid-card.is-selected .photo-grid-card__select-box {
+  opacity: 1;
+  background: rgba(18, 18, 18, 0.9);
+}
+
+.photo-grid-card__select-box input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.photo-grid-card__select-custom {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.photo-grid-card__select-box:hover .photo-grid-card__select-custom {
+  border-color: #c5a059;
+}
+
+.photo-grid-card.is-selected .photo-grid-card__select-box {
+  background: #c5a059;
+  border-color: #d8b76c;
+}
+
+.photo-grid-card.is-selected .photo-grid-card__select-custom {
+  border-color: #ffffff;
+  background-color: #ffffff;
+}
+
+.photo-grid-card.is-selected .photo-grid-card__select-custom::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0px;
+  width: 4px;
+  height: 8px;
+  border: solid #111111;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
 @media (max-width: 640px) {
   .photo-grid {
     grid-template-columns: repeat(2, 1fr);
